@@ -54,6 +54,8 @@ jobs:
             cp blueprint/print/print.pdf _site/blueprint.pdf
             cp -r blueprint/web _site/blueprint
 
+            echo '<h1>Project</h1><ul><li><a href="blueprint/">Blueprint (web)</a></li><li><a href="blueprint.pdf">Blueprint (PDF)</a></li></ul>' > _site/index.html
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
