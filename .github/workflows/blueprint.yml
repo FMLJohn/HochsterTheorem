@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Set up Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Build Lean project
         uses: leanprover/lean-action@434f25c2f80ded67bba02502ad3a86f25db50709
