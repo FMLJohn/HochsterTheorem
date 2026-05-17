@@ -57,7 +57,7 @@ jobs:
             echo '<h1>Project</h1><ul><li><a href="blueprint/">Blueprint (web)</a></li><li><a href="blueprint.pdf">Blueprint (PDF)</a></li></ul>' > _site/index.html
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
