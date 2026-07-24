@@ -1,6 +1,6 @@
 import HochsterCopy.Section6
 
-open SpectralSpace SpringLike'.isIndex SWICat
+open SpectralSpace SpringLike'.isIndex SWICat TopologicalSpace
 
 universe u
 
@@ -23,30 +23,62 @@ def firstSWI (X : Type*) [TopologicalSpace X] [SpectralSpace X] :
     simpa using SpectralSpace.toPrespectralSpace.isTopologicalBasis.eq_generateFrom
 
 /--
-`SpectralSpace.hochsterRing X k` is defined as
+`(secondSWI X Y).X := X`; `(secondSWI X Y).E` is defined as
+`{ s : Set Y | IsOpen s ∧ IsCompact s } × { s : Set X | IsOpen s ∧ IsCompact s }`;
+`(secondSWI X Y).g := fun e => e.2.1`.
+-/
+def secondSWI (X Y : Type*) [TopologicalSpace X] [TopologicalSpace Y]
+    [SpectralSpace X] [SpectralSpace Y] : SWICat where
+  X := X
+  tX := inferInstance
+  spectralSpace := inferInstance
+  E := { s : Set Y | IsOpen s ∧ IsCompact s } × { s : Set X | IsOpen s ∧ IsCompact s }
+  g := fun e => e.2.1
+  forall_isCompact e := e.2.2.2
+  forall_isOpen e := e.2.2.1
+  eq_generateFrom := by
+    rw [(SpectralSpace.toPrespectralSpace (X := X)).isTopologicalBasis.eq_generateFrom]
+    congr
+    ext s
+    rw [← (SpectralSpace.toPrespectralSpace (X := X)).isTopologicalBasis.eq_generateFrom]
+    exact ⟨fun ⟨hs1, hs2⟩ => ⟨(⟨Set.univ, isOpen_univ, isCompact_univ⟩, ⟨s, hs1, hs2⟩), rfl⟩,
+      fun ⟨e, hes⟩ => hes ▸ ⟨e.2.2.1, e.2.2.2⟩⟩
+
+end SpectralSpace
+
+def IsSpectralMap.hochsterSWIHom {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [SpectralSpace X] [SpectralSpace Y] {f : X → Y} (hf : IsSpectralMap f) :
+    (secondSWI X Y).Hom (firstSWI Y) where
+  f := f
+  isSpectralMap := hf
+  r s := (s, ⟨f ⁻¹' s.1, hf.continuous.isOpen_preimage s.1 s.2.1,
+    hf.isCompact_preimage_of_isOpen s.2.1 s.2.2⟩)
+  injective _ _ h := congrArg Prod.fst h
+  comp_eq_comp := rfl
+
+namespace SpectralSpace
+
+/--
+`SpectralSpace.firstHochsterRing X k` is defined as
 `(springLike'_mapRingHomToPiFractionRing_isIndex k (firstSWI X)).iSupExtForV.springLike.spring.A`.
 -/
-def hochsterRing (X k : Type*) [TopologicalSpace X] [SpectralSpace X] [Field k] :=
+def firstHochsterRing (X k : Type*) [TopologicalSpace X] [SpectralSpace X] [Field k] :=
   (springLike'_mapRingHomToPiFractionRing_isIndex k (firstSWI X)).iSupExtForV.springLike.spring.A
 
 noncomputable instance (X k : Type*) [TopologicalSpace X] [SpectralSpace X] [Field k] :
-    CommRing (hochsterRing X k) := by
-  delta hochsterRing
+    CommRing (firstHochsterRing X k) := by
+  delta firstHochsterRing
   infer_instance
 
-/--
-`SpectralSpace.homeomorph X k` is defined as
-`(iSupExtForV_springLike_spring_isAffine_of_isSimple`
-  `(((firstSWI X).springLike' k).mapRingHomToPiFractionRingIsSimple`
-    `((firstSWI X).closureRangeUnionIsSimple k))`
-  `((firstSWI X).springLike'_mapRingHomToPiFractionRing_isIndex k)).homeomorph`.
--/
-noncomputable def homeomorph (X k : Type*) [TopologicalSpace X] [SpectralSpace X] [Field k] :
-    X ≃ₜ PrimeSpectrum (hochsterRing X k) :=
-  (iSupExtForV_springLike_spring_isAffine_of_isSimple
-    (((firstSWI X).springLike' k).mapRingHomToPiFractionRingIsSimple
-      ((firstSWI X).closureRangeUnionIsSimple k))
-    ((firstSWI X).springLike'_mapRingHomToPiFractionRing_isIndex k)).homeomorph
+def secondHochsterRing (X Y k : Type*) [TopologicalSpace X] [TopologicalSpace Y]
+    [SpectralSpace X] [SpectralSpace Y] [Field k] :=
+  (springLike'_mapRingHomToPiFractionRing_isIndex k (secondSWI X Y)).iSupExtForV.springLike.spring.A
+
+noncomputable instance (X Y k : Type*) [TopologicalSpace X] [TopologicalSpace Y]
+    [SpectralSpace X] [SpectralSpace Y] [Field k] :
+    CommRing (secondHochsterRing X Y k) := by
+  delta secondHochsterRing
+  infer_instance
 
 /--
 This is Hochster's Theorem: every spectral space is homeomorphic to the prime spectrum of a
@@ -54,6 +86,33 @@ commutative ring.
 -/
 theorem exists_nonempty_homeomorph (X : Type u) [TopologicalSpace X] [SpectralSpace X] :
     ∃ R : Type u, ∃ _ : CommRing R, Nonempty (X ≃ₜ PrimeSpectrum R) :=
-  ⟨hochsterRing X ℚ, inferInstance, ⟨homeomorph X ℚ⟩⟩
+  ⟨firstHochsterRing X ℚ, inferInstance,
+    ⟨(iSupExtForV_springLike_spring_isAffine_of_isSimple
+      (((firstSWI X).springLike' ℚ).mapRingHomToPiFractionRingIsSimple
+        ((firstSWI X).closureRangeUnionIsSimple ℚ))
+      ((firstSWI X).springLike'_mapRingHomToPiFractionRing_isIndex ℚ)).homeomorph⟩⟩
 
 end SpectralSpace
+
+/--
+This is the extension of Hochster's Theorem: every spectral map between two spectral spaces is
+essentially the comap of a ring homomorphism.
+-/
+theorem IsSpectralMap.exist_comap_comp_homeomorph_eq_comp
+    {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
+    [SpectralSpace X] [SpectralSpace Y] {f : X → Y} (hf : IsSpectralMap f) :
+    ∃ S T : Type u, ∃ _ : CommRing S, ∃ _ : CommRing T, ∃ h : S →+* T,
+      ∃ h₁ : X ≃ₜ PrimeSpectrum T, ∃ h₂ : Y ≃ₜ PrimeSpectrum S,
+        PrimeSpectrum.comap h ∘ h₁ = h₂ ∘ f :=
+  ((hf.hochsterSWIHom.closureUnionIsIndHom ℚ).iSupExtForV
+    (springLike'_mapRingHomToPiFractionRing_isIndex ℚ (secondSWI X Y))
+    (springLike'_mapRingHomToPiFractionRing_isIndex ℚ
+      (firstSWI Y))).exist_comap_comp_homeomorph_of_isAffine
+    (iSupExtForV_springLike_spring_isAffine_of_isSimple
+      (((secondSWI X Y).springLike' ℚ).mapRingHomToPiFractionRingIsSimple
+        ((secondSWI X Y).closureRangeUnionIsSimple ℚ))
+      ((secondSWI X Y).springLike'_mapRingHomToPiFractionRing_isIndex ℚ))
+    (iSupExtForV_springLike_spring_isAffine_of_isSimple
+      (((firstSWI Y).springLike' ℚ).mapRingHomToPiFractionRingIsSimple
+        ((firstSWI Y).closureRangeUnionIsSimple ℚ))
+      ((firstSWI Y).springLike'_mapRingHomToPiFractionRing_isIndex ℚ))

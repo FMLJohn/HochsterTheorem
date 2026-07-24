@@ -388,15 +388,6 @@ lemma IsSpectralMap.isClosed_range {X Y : Type*} [TopologicalSpace X] [CompactSp
   IsCompact.isClosed <| isCompact_range (X := ConstructibleTop X) (Y := ConstructibleTop Y) <|
     IsSpectralMap.continuous_constructibleTop hf
 
-lemma compactSpace_of_isEmbedding_of_isClosed_constructibleTop_range {X Y : Type*}
-    [TopologicalSpace X] [T : TopologicalSpace Y] [CompactSpace Y] [QuasiSober Y]
-    [QuasiSeparatedSpace Y] [PrespectralSpace Y] {f : X → Y} (hf : IsEmbedding f)
-    (hfX : IsClosed (X := ConstructibleTop Y) (Set.range f)) :
-    CompactSpace X :=
-  ⟨(IsEmbedding.isCompact_iff hf).2
-    (Set.image_univ ▸ IsCompact.of_le_of_isCompact (S := instTopologicalSpace Y) (T := T)
-      (instTopologicalSpace_le Y) (IsClosed.isCompact hfX))⟩
-
 lemma quasiSober_of_isEmbedding_of_isClosed_constructibleTop_range
     {X Y : Type*} [TopologicalSpace X] [T : TopologicalSpace Y]
     [CompactSpace Y] [QuasiSober Y] [QuasiSeparatedSpace Y] [PrespectralSpace Y]
@@ -461,12 +452,20 @@ lemma isOpen_and_isCompact_iff_exists_of_isEmbedding_of_isClosed_constructibleTo
   · intro ⟨o, ho1, ho2, hsfo⟩
     refine ⟨hsfo ▸ IsOpen.preimage hf.continuous ho1, ?_⟩
     · have h1 : IsClosed (X := ConstructibleTop Y) o := isOpen_compl_iff.1 <|
-          instTopologicalSpace_eq_generateFrom_isOpen_isCompact_union_compl_image Y ▸
-            isOpen_generateFrom_of_mem <| Or.intro_right _ ⟨o, ⟨ho1, ho2⟩, rfl⟩
+        instTopologicalSpace_eq_generateFrom_isOpen_isCompact_union_compl_image Y ▸
+          isOpen_generateFrom_of_mem <| Or.intro_right _ ⟨o, ⟨ho1, ho2⟩, rfl⟩
       have h2 : IsCompact (f '' s) := (hsfo ▸ Set.image_preimage_eq_range_inter.symm) ▸
         (IsCompact.of_le_of_isCompact (S := instTopologicalSpace Y) (T := T)
           (instTopologicalSpace_le Y) <| IsClosed.isCompact (IsClosed.inter hfX h1))
       exact (IsEmbedding.isCompact_iff hf).2 h2
+
+lemma compactSpace_of_isEmbedding_of_isClosed_constructibleTop_range {X Y : Type*}
+    [TopologicalSpace X] [T : TopologicalSpace Y] [CompactSpace Y] [QuasiSober Y]
+    [QuasiSeparatedSpace Y] [PrespectralSpace Y] {f : X → Y} (hf : IsEmbedding f)
+    (hfX : IsClosed (X := ConstructibleTop Y) (Set.range f)) :
+    CompactSpace X :=
+  ⟨((isOpen_and_isCompact_iff_exists_of_isEmbedding_of_isClosed_constructibleTop_range
+    hf hfX Set.univ).2 ⟨Set.univ, isOpen_univ, isCompact_univ, Set.preimage_univ.symm⟩).2⟩
 
 lemma quasiSeparatedSpace_of_isEmbedding_of_isClosed_constructibleTop_range
     {X Y : Type*} [TopologicalSpace X] [T : TopologicalSpace Y]

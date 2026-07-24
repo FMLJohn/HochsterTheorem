@@ -16,11 +16,28 @@ structure MemClosurePairs (X : Type*) [TopologicalSpace X] where
 
 notation "σ("X")" => MemClosurePairs X
 
+def MemClosurePairs.induced {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    (p : σ(X)) {f : X → Y} (hf : Continuous f) : σ(Y) where
+  z := (f p.z.1, f p.z.2)
+  mem_closure := fun t ⟨ht, hft⟩ =>
+    p.mem_closure (f ⁻¹' t) ⟨ht.preimage hf, Set.singleton_subset_iff.2 (hft rfl)⟩
+
 lemma Pi.div_mul_cancel_of_forall_imp {ι : Type*} {G : ι → Type*} [(i : ι) → GroupWithZero (G i)]
     {f g : (i : ι) → G i} (hfg : ∀ i : ι, g i = 0 → f i = 0) : f / g * g = f := by
   ext i; by_cases hgi : g i = 0
   · exact hfg i hgi ▸ Pi.mul_apply _ g i ▸ hgi.symm ▸ mul_zero ((f / g) i)
   · exact Pi.mul_apply _ g i ▸ Pi.div_apply f g i ▸ div_mul_cancel_of_imp (hfg i)
+
+lemma Pi.div_pow_mul_pow_of_forall_imp_of_le {ι : Type*} {G : ι → Type*}
+    [(i : ι) → CommGroupWithZero (G i)] {f g : (i : ι) → G i}
+    (hfg : ∀ i : ι, g i = 0 → f i = 0) {m n : ℕ} (hmn : m ≤ n) :
+    (f / g) ^ m * g ^ n = f ^ m * g ^ (n - m) := by
+  have (i : ι) : (g ^ m) i = 0 → (f ^ m) i = 0 := fun hgmi =>
+    Pi.pow_apply f m i ▸ (hfg i <| eq_zero_of_pow_eq_zero hgmi).symm ▸
+    eq_zero_of_pow_eq_zero hgmi ▸ (Pi.pow_apply g m i ▸ hgmi : g i ^ m = 0)
+  nth_rw 1 [← Nat.add_sub_of_le hmn]
+  exact pow_add g m (n - m) ▸ div_pow f g m ▸ mul_assoc (f ^ m / g ^ m) .. ▸
+    (Pi.div_mul_cancel_of_forall_imp this).symm ▸ rfl
 
 namespace MemClosurePairs
 
@@ -64,6 +81,14 @@ structure SpringLike'.isIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
   forall_le_of_ne (p : σ(X)) : ∀ a ∈ A, a p.z.1 ≠ 0 → v p (a p.z.1) ≤ 1
   forall_iff_of_ne (p : σ(X)) : ∀ a ∈ A, a p.z.1 ≠ 0 → (v p (a p.z.1) = 1 ↔ a p.z.2 ≠ 0)
   forall_exists_le : ∀ a ∈ A, ∃ q > (0 : NNRat), ∀ p : σ(X), a p.z.1 ≠ 0 → q ≤ v p (a p.z.1)
+
+def SpringLike'.Hom.isIndHom {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {i : X → Type*} {j : Y → Type*} [(x : X) → Field (i x)] [(y : Y) → Field (j y)]
+    {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)}
+    {hA : SpringLike' A} {hB : SpringLike' B} (H : hA.Hom hB)
+    (v : Π p : σ(X), Valuation (i p.z.1) NNRat) (w : Π q : σ(Y), Valuation (j q.z.1) NNRat) :=
+  ∀ b : B, ∀ p : σ(X), H.h b p.z.1 ≠ 0 →
+    v p (H.h b p.z.1) = w (p.induced H.continuous) (b.1 (H.f p.z.1))
 
 theorem Valuation.IsRankOneDiscrete.apply_le_generator_of_apply_lt_one
     {Γ : Type*} [LinearOrderedCommGroupWithZero Γ] {A : Type*} [Ring A]
@@ -186,6 +211,33 @@ lemma coeff_repPoly_mem {R : Type*} [CommRing R] {A : Subring R} {x y : R}
     (hy : y ∈ closure (A.carrier.insert x)) (n : ℕ) : (repPoly hy).coeff n ∈ A :=
   (exists_polynomial_of_mem_closure hy).choose_spec.2 n
 
+theorem exists_polynomial_of_mem_closure' {R : Type*} [CommRing R]
+    {A : Subring R} {x y : R} (hy : y ∈ closure (A.carrier.insert x)) :
+    ∃ p : Polynomial A, (p.map A.subtype).eval x = y := by
+  refine closure_induction (fun y hy => ?_) ?_ ?_ (fun y1 y2 hy1 hy2 ⟨p1, hpy1⟩ ⟨p2, hpy2⟩ => ?_)
+    (fun y hy ⟨p, hpy⟩ => ?_) (fun y1 y2 hy1 hy2 ⟨p1, hpy1⟩ ⟨p2, hpy2⟩ => ?_) hy
+  · by_cases hyx : y = x
+    · exact hyx ▸ ⟨X, map_X A.subtype ▸ eval_X⟩
+    · exact ⟨C ⟨y, or_iff_not_imp_left.1 (A.carrier.mem_insert_iff.1 hy) hyx⟩,
+        map_C A.subtype ▸ eval_C⟩
+  · exact ⟨0, Polynomial.map_zero A.subtype ▸ eval_zero⟩
+  · exact ⟨1, Polynomial.map_one A.subtype ▸ eval_one⟩
+  · exact ⟨p1 + p2, p1.map_add A.subtype ▸ (p1.map A.subtype).eval_add ▸ hpy1 ▸ hpy2 ▸ rfl⟩
+  · exact ⟨-p, p.map_neg A.subtype ▸ (p.map A.subtype).eval_neg x ▸ hpy ▸ rfl⟩
+  · exact ⟨p1 * p2, p1.map_mul A.subtype ▸ (p1.map A.subtype).eval_mul ▸ hpy1 ▸ hpy2 ▸ rfl⟩
+
+/--
+`Subring.repPoly' hy = (Subring.exists_polynomial_of_mem_closure' hy).choose`.
+-/
+noncomputable def repPoly' {R : Type*} [CommRing R] {A : Subring R}
+    {x y : R} (hy : y ∈ closure (A.carrier.insert x)) :=
+  (exists_polynomial_of_mem_closure' hy).choose
+
+lemma map_repPoly'_eval_eq {R : Type*} [CommRing R] {A : Subring R}
+    {x y : R} (hy : y ∈ closure (A.carrier.insert x)) :
+    ((A.repPoly' hy).map A.subtype).eval x = y :=
+  (exists_polynomial_of_mem_closure' hy).choose_spec
+
 end Subring
 
 namespace Pi
@@ -215,6 +267,18 @@ lemma mul_pow_mem_of_mem_closure_insert_div_of_natDegree_repPoly_le
       (Nat.add_sub_of_le <| (le_natDegree_of_mem_supp m hmh).trans hn) ▸ pow_add g m _ ▸
       mul_assoc _ (g ^ m) _ ▸ mul_pow _ g m ▸ mul_mem (coeff_repPoly_mem hh m)
         (mul_mem (pow_mem ((div_mul_cancel_of_forall_imp hfg).symm ▸ hf) m) (pow_mem hg _))
+
+lemma eval_map_div_mul_pow_mem_of_forall_imp_of_natDegree_le
+    {ι : Type*} {G : ι → Type*} [(i : ι) → Field (G i)] {A : Subring ((i : ι) → G i)}
+    {f g : A} (hfg : ∀ i : ι, g.1 i = 0 → f.1 i = 0) {p : Polynomial A} {n : ℕ}
+    (hpn : p.natDegree ≤ n) : (p.map A.subtype).eval (f.1 / g.1) * g.1 ^ n ∈ A :=
+  eval_eq_sum (R := Π i : ι, G i) ▸ sum_def (S := Π i : ι, G i) (p.map A.subtype) _ ▸
+    Finset.sum_mul (R := Π i : ι, G i) .. ▸ A.sum_mem fun m hmp =>
+      mul_assoc ((p.map A.subtype).coeff m) .. ▸
+      (Nat.add_sub_of_le <| (le_natDegree_of_mem_supp m hmp).trans <|
+        p.natDegree_map_le.trans hpn) ▸ pow_add g.1 m _ ▸ mul_assoc _ (g.1 ^ m) _ ▸
+        mul_pow _ g.1 m ▸ mul_mem (p.coeff_map A.subtype m ▸ (p.coeff m).2)
+          (mul_mem (pow_mem ((div_mul_cancel_of_forall_imp hfg).symm ▸ f.2) m) (pow_mem g.2 _))
 
 lemma constantCoeff_repPoly_apply_ne_zero_of_apply_eq_zero_of_apply_ne_zero
     {ι : Type*} {i : ι} {G : ι → Type*} [(i : ι) → Field (G i)]
@@ -828,19 +892,113 @@ lemma Subring.exists_finset_subset_and_mem_closure_union_of_mem_closure_union {R
       mem_closure_of_mem <| Or.elim haAS (fun hbB => Set.mem_union_left _ hbB)
         (fun haS => Set.mem_union_right _
           (((Set.finite_singleton a).inter_of_left S).mem_toFinset.2 <| Set.mem_inter rfl haS))⟩
-  · exact ⟨∅, Finset.coe_empty.symm ▸ Set.empty_subset S, Finset.coe_empty.symm ▸ zero_mem (closure (A.carrier ∪ ∅))⟩
-  · exact ⟨∅, Finset.coe_empty.symm ▸ Set.empty_subset S, Finset.coe_empty.symm ▸ one_mem (closure (A.carrier ∪ ∅))⟩
+  · exact ⟨∅, Finset.coe_empty.symm ▸ Set.empty_subset S, Finset.coe_empty.symm ▸
+      zero_mem (closure (A.carrier ∪ ∅))⟩
+  · exact ⟨∅, Finset.coe_empty.symm ▸ Set.empty_subset S, Finset.coe_empty.symm ▸
+      one_mem (closure (A.carrier ∪ ∅))⟩
   · intro a b haAS hbAS ⟨F1, hF1S, haAF1⟩ ⟨F2, hF2S, hbAF2⟩
     refine ⟨F1 ∪ F2, Finset.coe_union F1 F2 ▸ Set.union_subset hF1S hF2S, Subring.add_mem _ ?_ ?_⟩
     · exact Finset.coe_union F1 F2 ▸ closure_mono (Set.union_assoc .. ▸ Set.subset_union_left) haAF1
-    · exact Finset.coe_union F1 F2 ▸ closure_mono (Set.union_comm (F1 : Set R) (F2 : Set R) ▸ Set.union_assoc .. ▸
-        Set.subset_union_left) hbAF2
+    · exact Finset.coe_union F1 F2 ▸ closure_mono (Set.union_comm (F1 : Set R) (F2 : Set R) ▸
+        Set.union_assoc .. ▸ Set.subset_union_left) hbAF2
   · exact ⟨F, hFS, Subring.neg_mem (closure (A.carrier ∪ (F : Set R))) haAF⟩
   · intro a b haAS hbAS ⟨F1, hF1S, haAF1⟩ ⟨F2, hF2S, hbAF2⟩
     refine ⟨F1 ∪ F2, Finset.coe_union F1 F2 ▸ Set.union_subset hF1S hF2S, Subring.mul_mem _ ?_ ?_⟩
     · exact Finset.coe_union F1 F2 ▸ closure_mono (Set.union_assoc .. ▸ Set.subset_union_left) haAF1
-    · exact Finset.coe_union F1 F2 ▸ closure_mono (Set.union_comm (F1 : Set R) (F2 : Set R) ▸ Set.union_assoc .. ▸
-        Set.subset_union_left) hbAF2
+    · exact Finset.coe_union F1 F2 ▸ closure_mono (Set.union_comm (F1 : Set R) (F2 : Set R) ▸
+        Set.union_assoc .. ▸ Set.subset_union_left) hbAF2
+
+lemma exists_eval_map_eq_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    (hr : r ∈ Subring.closure (A.carrier ∪
+      { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
+        ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
+    ∃ F : Finset ((Π x : X, i x) × (Π x : X, i x)),
+      (∀ f ∈ F, (f.1 ∈ A) ∧ (f.2 ∈ A) ∧ (∀ x : X, f.2 x = 0 → f.1 x = 0) ∧
+        (∃ hAf : SpringLike' (Subring.closure (A.carrier.insert (f.1 / f.2))), hAf.isIndex v)) ∧
+      ∃ p : MvPolynomial F A, (p.map A.subtype).eval (fun f => f.1.1 / f.1.2) = r := by
+  classical
+  obtain ⟨G, hG, hrG⟩ := A.exists_finset_subset_and_mem_closure_union_of_mem_closure_union hr
+  choose H L hHL hHA hLA hLH hG using hG
+  refine ⟨G.attach.image fun g => (H g.2, L g.2), fun g hg => ?_, ?_⟩
+  · obtain ⟨h, hhG, hHLh⟩ := G.attach.mem_image.1 hg
+    exact hHLh ▸ ⟨hHA h.2, hLA h.2, hLH h.2, hHL h.2 ▸ hG h.2⟩
+  · refine closure_induction (fun r hr => ?_) ?_ ?_ (fun r s hr hs ⟨p, hpr⟩ ⟨q, hqs⟩ => ?_)
+      (fun r hr ⟨p, hpr⟩ => ?_) (fun r s hr hs ⟨p, hpr⟩ ⟨q, hqs⟩ => ?_) hrG
+    · refine hr.elim (fun hr => ?_) (fun hr => ?_)
+      · use MvPolynomial.C ⟨r, hr⟩
+        simp only [MvPolynomial.map_C, subtype_apply, MvPolynomial.eval_C]
+      · refine ⟨MvPolynomial.X ⟨(H hr, L hr),
+          G.attach.mem_image.2 ⟨⟨r, hr⟩, G.mem_attach ⟨r, hr⟩, rfl⟩⟩, ?_⟩
+        simp only [MvPolynomial.map_X, MvPolynomial.eval_X]
+        exact (hHL hr).symm
+    · use MvPolynomial.C 0
+      simp only [map_zero]
+    · use MvPolynomial.C 1
+      simp only [map_one]
+    · use p + q
+      simp only [map_add, hpr, hqs]
+    · use -p
+      simp only [_root_.map_neg, hpr]
+    · use p * q
+      simp only [map_mul, hpr, hqs]
+
+noncomputable def RepFinset {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    (hr : r ∈ Subring.closure (A.carrier ∪
+      { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
+        ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
+    Finset ((Π x : X, i x) × (Π x : X, i x)) :=
+  (exists_eval_map_eq_of_mem_exists_isIndex hr).choose
+
+lemma forall_mem_and_mem_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    (hr : r ∈ Subring.closure (A.carrier ∪
+      { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
+        ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
+    ∀ f ∈ RepFinset hr, f.1 ∈ A ∧ f.2 ∈ A :=
+  fun f hf => ⟨((exists_eval_map_eq_of_mem_exists_isIndex hr).choose_spec.1 f hf).1,
+    ((exists_eval_map_eq_of_mem_exists_isIndex hr).choose_spec.1 f hf).2.1⟩
+
+lemma forall_forall_imp_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    (hr : r ∈ Subring.closure (A.carrier ∪
+      { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
+        ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
+    ∀ f ∈ RepFinset hr, ∀ x : X, f.2 x = 0 → f.1 x = 0 :=
+  fun f hf => ((exists_eval_map_eq_of_mem_exists_isIndex hr).choose_spec.1 f hf).2.2.1
+
+lemma forall_exists_isIndex_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    (hr : r ∈ Subring.closure (A.carrier ∪
+      { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
+        ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
+    ∀ f ∈ RepFinset hr, ∃ hAf : SpringLike' (Subring.closure (A.carrier.insert (f.1 / f.2))),
+      hAf.isIndex v :=
+  fun f hf => ((exists_eval_map_eq_of_mem_exists_isIndex hr).choose_spec.1 f hf).2.2.2
+
+noncomputable def RepMvPoly {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    (hr : r ∈ Subring.closure (A.carrier ∪
+      { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
+        ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
+    MvPolynomial (RepFinset hr) A :=
+  (exists_eval_map_eq_of_mem_exists_isIndex hr).choose_spec.2.choose
+
+lemma map_repMvPoly_eval_eq_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    (hr : r ∈ Subring.closure (A.carrier ∪
+      { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
+        ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
+    ((RepMvPoly hr).map A.subtype).eval (fun f => f.1.1 / f.1.2) = r :=
+  (exists_eval_map_eq_of_mem_exists_isIndex hr).choose_spec.2.choose_spec
 
 lemma SpringLike'.isIndex.exists_springLike'_closure_union_isIndex
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
@@ -875,6 +1033,22 @@ lemma SpringLike'.isIndex.exists_springLike'_closure_union_isIndex
     forall_exists_le := fun a haA =>
       (hXAv (fun f hfF => hXA2 a haA hfF)).forall_exists_le a (hXA3 a haA) }
 
+lemma SpringLike'.isIndex.springLike'ClosureUnion
+    {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
+    {hA : SpringLike' A} (hAv : hA.isIndex v) :
+    SpringLike' (closure (A.carrier ∪
+      { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
+        ∃ hAc : SpringLike' (closure (A.carrier.insert c)), hAc.isIndex v })) :=
+  hAv.exists_springLike'_closure_union_isIndex.choose
+
+lemma SpringLike'.isIndex.closureUnionIsIndex
+    {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
+    {hA : SpringLike' A} (hAv : hA.isIndex v) :
+    hAv.springLike'ClosureUnion.isIndex v :=
+  hAv.exists_springLike'_closure_union_isIndex.choose_spec
+
 /--
 `IndExtForV v A 0 := A` and for any `n : ℕ`, `IndExtForV v A (n + 1)` is defined as
 `closure ((IndExtForV v A n).carrier ∪ { c : Π x : X, i x | ∃ a b, c = a / b ∧`
@@ -889,6 +1063,33 @@ def IndExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → F
       { c : Π x : X, i x | ∃ a b, c = a / b ∧
         a ∈ IndExtForV v A n ∧ b ∈ IndExtForV v A n ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (closure ((IndExtForV v A n).carrier.insert c)), hAc.isIndex v })
+
+lemma mem_indExtForV_succ_of_mem_indExtForV {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    {A : Subring (Π x : X, i x)} {a : Π x : X, i x} {n : ℕ} (han : a ∈ IndExtForV v A n) :
+    a ∈ IndExtForV v A (n + 1) :=
+  mem_closure_of_mem <| (IndExtForV v A n).carrier.mem_union_left _ han
+
+lemma mem_indExtForV_add_of_mem_indExtForV {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    {A : Subring (Π x : X, i x)} {a : Π x : X, i x} {m : ℕ} (n : ℕ) (ham : a ∈ IndExtForV v A m) :
+    a ∈ IndExtForV v A (m + n) := by
+  induction n with
+  | zero => exact add_zero m ▸ ham
+  | succ n hn =>
+      exact add_assoc m n 1 ▸ mem_indExtForV_succ_of_mem_indExtForV hn
+
+lemma mem_indExtForV_add_of_mem_indExtForV' {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    {A : Subring (Π x : X, i x)} {a : Π x : X, i x} (m : ℕ) {n : ℕ} (han : a ∈ IndExtForV v A n) :
+    a ∈ IndExtForV v A (m + n) :=
+  add_comm m n ▸ mem_indExtForV_add_of_mem_indExtForV m han
+
+lemma mem_indExtForV_of_le_of_mem_indExtForV {X : Type*} [TopologicalSpace X]
+    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    {A : Subring (Π x : X, i x)} {a : Π x : X, i x} {m n : ℕ} (hmn : m ≤ n)
+    (ham : a ∈ IndExtForV v A m) : a ∈ IndExtForV v A n :=
+  m.add_sub_of_le hmn ▸ mem_indExtForV_add_of_mem_indExtForV (n - m) ham
 
 namespace SpringLike'.isIndex
 
@@ -909,7 +1110,7 @@ lemma indExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*}
     SpringLike' (IndExtForV v A n) :=
   (hAv.exists_springLike'_indExtForV_isIndex n).choose
 
-lemma indExtForV_isIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
+lemma indExtForVIsIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
     [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) (n : ℕ) :
     (hAv.indExtForV n).isIndex v :=
@@ -997,7 +1198,7 @@ def iSupExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*}
     SpringLike' (ISupExtForV v A) :=
   hAv.exists_springLike'_iSupExtForV_isIndex.choose
 
-lemma iSupExtForV_isIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
+lemma iSupExtForVIsIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
     [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) :
     hAv.iSupExtForV.isIndex v :=
@@ -1061,3 +1262,906 @@ lemma mem_radical_span_singleton_of_forall_imp {X : Type*} [TopologicalSpace X]
 end SpringLike'.isIndex
 
 end ProvingThm3AndProp1
+
+section ProvingProp2AndRelatedResults
+
+namespace SpringLike'.Hom
+
+lemma forall_imp_of_forall_imp {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*}
+    {j : Y → Type*} [(x : X) → Field (i x)] [(y : Y) → Field (j y)]
+    {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)}
+    {hA : SpringLike' A} {hB : SpringLike' B} (H : hA.Hom hB)
+    {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0) :
+    ∀ x : X, H.h b x = 0 → H.h a x = 0 :=
+  fun x hHbx => (H.forall_eq_iff_eq a x).2 <| habY (H.f x) <| (H.forall_eq_iff_eq b x).1 hHbx
+
+lemma isIndHom.forall_ne_imp_le_of_isIndex {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
+    {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
+    ∀ p : σ(X), H.h a p.z.1 ≠ 0 → v p (H.h a p.z.1) ≤ v p (H.h b p.z.1) :=
+  fun p hHap => hHvw a p hHap ▸ hHvw b p (Ne.symm (fun h =>
+    hHap (H.forall_imp_of_forall_imp habY p.z.1 h.symm))) ▸
+      ((hBw.forall_map_apply_le_and_forall_apply_ne_zero_iff_exists_isIndex a.2 b.2 habY).2
+        ⟨hBab, hBabw⟩ _ ((not_iff_not.2 <| H.forall_eq_iff_eq a p.z.1).1 hHap)).1
+
+lemma isIndHom.forall_ne_imp_eq_imp_ne_of_isIndex {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
+    {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
+    ∀ p : σ(X), H.h a p.z.1 ≠ 0 → v p (H.h a p.z.1) = v p (H.h b p.z.1) → H.h b p.z.2 ≠ 0 :=
+  fun p hHap => hHvw a p hHap ▸ hHvw b p (Ne.symm (fun h =>
+    hHap (H.forall_imp_of_forall_imp habY p.z.1 h.symm))) ▸
+    fun hHabpw => (not_iff_not.2 <| H.forall_eq_iff_eq b p.z.2).2 <|
+      ((hBw.forall_map_apply_le_and_forall_apply_ne_zero_iff_exists_isIndex a.2 b.2 habY).2
+        ⟨hBab, hBabw⟩ (p.induced H.continuous) ((not_iff_not.2 <| H.forall_eq_iff_eq a p.z.1).1
+          hHap)).2 hHabpw
+
+lemma isIndHom.springLike'ClosureInsertDiv {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
+    {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
+    SpringLike' (closure (A.carrier.insert (H.h a / H.h b))) :=
+  hAv.closureInsertDiv (H.forall_mem a) (H.forall_mem b) (H.forall_imp_of_forall_imp habY)
+    (hHvw.forall_ne_imp_le_of_isIndex hBw habY hBabw)
+    (hHvw.forall_ne_imp_eq_imp_ne_of_isIndex hBw habY hBabw)
+
+lemma isIndHom.closureInsertDivIsIndex {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
+    {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
+    (hHvw.springLike'ClosureInsertDiv hAv hBw habY hBabw).isIndex v :=
+  hAv.closureInsertDiv_isIndex_of_forall_map_apply_le_of_forall_ne_zero
+    (H.forall_mem a) (H.forall_mem b) (H.forall_imp_of_forall_imp habY)
+    (hHvw.forall_ne_imp_le_of_isIndex hBw habY hBabw)
+    (hHvw.forall_ne_imp_eq_imp_ne_of_isIndex hBw habY hBabw)
+
+end SpringLike'.Hom
+
+open Classical in
+theorem Polynomial.support_map_eq {R S : Type*}
+    [Semiring R] [Semiring S] (f : R →+* S) (p : Polynomial R) :
+    (p.map f).support = p.support.filter fun m => f (p.coeff m) ≠ 0 := by
+  ext n
+  refine ⟨fun hn => ?_, fun hn => ?_⟩
+  · exact p.support.mem_filter.2
+      ⟨p.support_map_subset f hn, p.coeff_map f n ▸ (p.map f).mem_support_iff.1 hn⟩
+  · obtain ⟨hn1, hn2⟩ := p.support.mem_filter.1 hn
+    exact (p.map f).mem_support_iff.2 (p.coeff_map f n ▸ hn2)
+
+namespace SpringLike'.Hom
+
+lemma map_eval_map_div_mul_pow_eq_of_forall_imp_of_natDegree_le {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    (H : hA.Hom hB) {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
+    {p : Polynomial B} {n : ℕ} (hpn : p.natDegree ≤ n) :
+    H.h ⟨(p.map B.subtype).eval (a.1 / b.1) * b.1 ^ n,
+      Pi.eval_map_div_mul_pow_mem_of_forall_imp_of_natDegree_le habY hpn⟩ =
+      (p.map H.h).eval (H.h a / H.h b) * (H.h b) ^ n := by
+  classical
+  have h1 : ((p.map B.subtype).sum fun m c => c * (a.1 / b.1) ^ m) * b.1 ^ n =
+      (p.map B.subtype).sum fun m c => c * (a.1 ^ m) * (b.1 ^ (n - m)) := by
+    simp only [(map B.subtype p).support.sum_mul, mul_assoc, (map B.subtype p).sum_def]
+    exact (p.map B.subtype).support.sum_congr rfl fun t htp =>
+      (Pi.div_pow_mul_pow_of_forall_imp_of_le habY <|
+      (((p.map B.subtype).le_natDegree_of_mem_supp t htp).trans p.natDegree_map_le).trans hpn) ▸ rfl
+  have h2 : (p.map B.subtype).sum (fun m c => c * a.1 ^ m * b.1 ^ (n - m)) =
+      (p.sum fun m c => c * a ^ m * b ^ (n - m)).1 := by
+    simp only [(p.map B.subtype).sum_def, p.sum_def, coeff_map]
+    exact (p.support_map_of_injective <| subtype_injective B) ▸
+      Eq.symm (AddSubmonoidClass.coe_finset_sum _ (p.map B.subtype).support)
+  have h3 : ∑ m ∈ (p.map H.h).support, H.h (p.coeff m) * (H.h a / H.h b) ^ m * H.h b ^ n =
+      ∑ m ∈ (p.map H.h).support, H.h (p.coeff m) * H.h a ^ m * H.h b ^ (n - m) := by
+    simp_rw [mul_assoc]
+    exact (p.map H.h).support.sum_congr rfl fun m hmp =>
+      Pi.div_pow_mul_pow_of_forall_imp_of_le (H.forall_imp_of_forall_imp habY)
+      ((((p.map H.h).le_natDegree_of_mem_supp m hmp).trans (p.natDegree_map_le)).trans hpn) ▸ rfl
+  simp_rw [(p.map B.subtype).eval_eq_sum, h1, h2, Subtype.coe_eta]
+  refine (p.map H.h).eval_eq_sum .. ▸
+    (p.map H.h).support.sum_mul (R := Π x : X, i x) .. ▸ ?_
+  · simp only [coeff_map, h3]
+    rw [p.sum_def, map_sum H.h]
+    simp only [map_mul, map_pow, p.support_map_eq H.h, p.support.sum_filter]
+    refine p.support.sum_congr rfl fun m hmp => ?_
+    · by_cases h : H.h (p.coeff m) = 0
+      · simp only [h, zero_mul, ne_eq, not_true_eq_false, reduceIte]
+      · exact (if_pos h).symm
+
+lemma eval_map_div_apply_eq_zero_iff_eval_map_div_apply_eq_zero
+    {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {i : X → Type*} {j : Y → Type*} [(x : X) → Field (i x)] [(y : Y) → Field (j y)]
+    {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)}
+    {hA : SpringLike' A} {hB : SpringLike' B} (H : hA.Hom hB) {a b : B}
+    (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0) (p : Polynomial B) (x : X) :
+    (p.map H.h).eval (H.h a / H.h b) x = 0 ↔
+      (p.map B.subtype).eval (a.1 / b.1) (H.f x) = 0 := by
+  by_cases hax : a.1 (H.f x) = 0
+  · simp only [Pi.polynomial_eval_apply, Polynomial.sum_def, coeff_map, Pi.div_apply,
+      (H.forall_eq_iff_eq a x).2 hax, zero_div, hax, zero_pow_eq, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq', p.support_map_of_injective B.subtype_injective]
+    by_cases hAHp : 0 ∈ (p.map H.h).support
+    · refine ⟨fun h => ?_, fun h => ?_⟩
+      · simp only [hAHp] at h
+        simp only [p.support_map_subset H.h hAHp]
+        exact (H.forall_eq_iff_eq (p.coeff 0) x).1 h
+      · by_cases hp : 0 ∈ p.support
+        · simp only [hp] at h
+          simp only [(H.forall_eq_iff_eq (p.coeff 0) x).2 h, ite_self]
+        · have : 0 ∉ (p.map H.h).support := fun h => hp <| (p.support_map_subset H.h) h
+          simp only [this, reduceIte]
+    · simp only [hAHp, reduceIte, ite_eq_right_iff, true_iff]
+      exact fun hp => (H.forall_eq_iff_eq (p.coeff 0) x).1 <|
+        (p.coeff_map H.h 0 ▸ (p.map H.h).notMem_support_iff.1 hAHp) ▸ rfl
+  · have h1 : (p.map B.subtype).eval (a.1 / b.1) (H.f x) = 0 ↔
+        ((p.map B.subtype).eval (a.1 / b.1) * b.1 ^ p.natDegree) (H.f x) = 0 := by
+      simpa only [Pi.mul_apply, Pi.pow_apply] using
+        (mul_eq_zero_iff_right <| pow_ne_zero p.natDegree fun hbx => hax <| habY (H.f x) hbx).symm
+    have h2 := H.forall_eq_iff_eq ⟨(p.map B.subtype).eval (a.1 / b.1) * b.1 ^ p.natDegree,
+      Pi.eval_map_div_mul_pow_mem_of_forall_imp_of_natDegree_le habY p.natDegree.le_refl⟩ x
+    refine (h1.trans <| h2.symm.trans ?_).symm
+    rw [H.map_eval_map_div_mul_pow_eq_of_forall_imp_of_natDegree_le habY p.natDegree.le_refl]
+    exact mul_eq_zero_iff_right <| Pi.pow_apply (H.h b) p.natDegree x ▸
+      pow_ne_zero _ fun h => hax <| habY (H.f x) <| (H.forall_eq_iff_eq b x).1 h
+
+lemma eval_map_div_eq_zero_of_eval_map_div_eq_zero {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    (H : hA.Hom hB) {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
+    {p : Polynomial B} (hpab : (p.map B.subtype).eval (a.1 / b.1) = 0) :
+    (p.map H.h).eval (H.h a / H.h b) = 0 := by
+  ext x
+  exact (H.eval_map_div_apply_eq_zero_iff_eval_map_div_apply_eq_zero habY p x).2 <| hpab ▸ rfl
+
+lemma eval_map_div_eq_of_eval_map_div_eq {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*} [(x : X) → Field (i x)]
+    [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)}
+    {hA : SpringLike' A} {hB : SpringLike' B} (H : hA.Hom hB) {a b : B}
+    (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0) {p q : Polynomial B}
+    (hpqab : (p.map B.subtype).eval (a.1 / b.1) = (q.map B.subtype).eval (a.1 / b.1)) :
+    (p.map H.h).eval (H.h a / H.h b) = (q.map H.h).eval (H.h a / H.h b) :=
+  eq_of_sub_eq_zero <| (p.map H.h).eval_sub (q.map H.h) (H.h a / H.h b) ▸
+    p.map_sub H.h ▸ H.eval_map_div_eq_zero_of_eval_map_div_eq_zero habY
+      (p.map_sub B.subtype ▸ (p.map B.subtype).eval_sub (q.map B.subtype) (a.1 / b.1) ▸
+        sub_eq_zero_of_eq hpqab)
+
+lemma isIndHom.map_eval_map_div_eq_map_eval_map_div {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {H : hA.Hom hB} (hHvw : H.isIndHom v w) {a b : B}
+    (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0) {p : Polynomial B} {pair : σ(X)}
+    (hpab : (p.map H.h).eval (H.h a / H.h b) pair.z.1 ≠ 0) :
+    v pair ((p.map H.h).eval (H.h a / H.h b) pair.z.1) =
+      w (pair.induced H.continuous) ((p.map B.subtype).eval (a.1 / b.1) (H.f pair.z.1)) := by
+  by_cases h : a.1 (H.f pair.z.1) = 0
+  · simp only [Pi.polynomial_eval_apply, Pi.div_apply, (H.forall_eq_iff_eq a pair.z.1).2 h,
+      zero_div, zero_pow_eq, mul_ite, mul_one, mul_zero, Polynomial.sum_def, Finset.sum_ite_eq',
+      coeff_map] at hpab
+    obtain ⟨h1, h2⟩ := ite_ne_right_iff.1 hpab
+    simp only [Pi.polynomial_eval_apply, Pi.div_apply, (H.forall_eq_iff_eq a pair.z.1).2 h,
+      zero_div, Polynomial.sum_def, coeff_map, h, zero_pow_eq, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq', h1, p.support_map_of_injective B.subtype_injective,
+      p.support_map_subset H.h h1]
+    exact hHvw (p.coeff 0) pair h2
+  · have h1 : H.h b pair.z.1 ≠ 0 :=
+      fun h1 => h <| habY (H.f pair.z.1) <| (H.forall_eq_iff_eq b pair.z.1).1 h1
+    have := H.map_eval_map_div_mul_pow_eq_of_forall_imp_of_natDegree_le habY p.natDegree.le_refl ▸
+      (hHvw ⟨(p.map B.subtype).eval (a.1 / b.1) * b.1 ^ p.natDegree,
+      Pi.eval_map_div_mul_pow_mem_of_forall_imp_of_natDegree_le habY p.natDegree.le_refl⟩ pair <|
+      H.map_eval_map_div_mul_pow_eq_of_forall_imp_of_natDegree_le habY p.natDegree.le_refl ▸
+      Pi.mul_apply _ (H.h b ^ p.natDegree) pair.z.1 ▸ mul_ne_zero hpab (pow_ne_zero _ h1))
+    erw [(w (pair.induced H.continuous)).map_mul,
+      (w (pair.induced H.continuous)).map_pow (b.1 (H.f pair.z.1)) p.natDegree] at this
+    simp only [Pi.mul_apply, Pi.pow_apply, map_mul, map_pow, ← hHvw b pair h1] at this
+    exact mul_right_cancel₀ (pow_ne_zero p.natDegree ((v pair).ne_zero_iff.2 h1)) this
+
+noncomputable def closureInsertDivRingHom {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {i : X → Type*} {j : Y → Type*} [(x : X) → Field (i x)] [(y : Y) → Field (j y)]
+    {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)} {hA : SpringLike' A}
+    {hB : SpringLike' B} (H : hA.Hom hB) {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0) :
+    Subring.closure (B.carrier.insert (a.1 / b.1)) →+* Π x : X, i x where
+  toFun := fun c => ((repPoly' c.2).map H.h).eval (H.h a / H.h b)
+  map_one' := by
+    have : ((repPoly' (closure (B.carrier.insert (a.1 / b.1))).one_mem).map B.subtype).eval
+        (a.1 / b.1) = ((1 : B[X]).map B.subtype).eval (a.1 / b.1) := by
+      simp only [map_repPoly'_eval_eq, Polynomial.map_one, eval_one]
+    exact H.eval_map_div_eq_of_eval_map_div_eq habY this ▸ Polynomial.map_one H.h ▸ eval_one
+  map_mul' _ _ := by
+    simp only [coe_mul, ← Polynomial.eval_mul, ← Polynomial.map_mul]
+    apply H.eval_map_div_eq_of_eval_map_div_eq habY
+    simp only [Polynomial.map_mul, Polynomial.eval_mul, map_repPoly'_eval_eq]
+  map_zero' := eval_map_div_eq_zero_of_eval_map_div_eq_zero H habY <|
+    map_repPoly'_eval_eq (closure (B.carrier.insert (a.1 / b.1))).zero_mem
+  map_add' _ _ := by
+    simp only [coe_add, ← Polynomial.eval_add, ← Polynomial.map_add]
+    apply H.eval_map_div_eq_of_eval_map_div_eq habY
+    simp only [Polynomial.map_add, Polynomial.eval_add, map_repPoly'_eval_eq]
+
+lemma closureInsertDivRingHom_map_eq_map {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*} [(x : X) → Field (i x)]
+    [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)}
+    {hA : SpringLike' A} {hB : SpringLike' B} (H : hA.Hom hB) {a b : B}
+    (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0) (c : B) :
+    H.closureInsertDivRingHom habY ⟨c, mem_closure_of_mem <| B.carrier.mem_insert_of_mem _ c.2⟩ =
+      H.h c := by
+  have : ((repPoly' (mem_closure_of_mem <| B.carrier.mem_insert_of_mem (a.1 / b.1) c.2)).map
+      B.subtype).eval (a.1 / b.1) = ((C c).map B.subtype).eval (a.1 / b.1) :=
+    (map_repPoly'_eval_eq (mem_closure_of_mem <| B.carrier.mem_insert_of_mem (a.1 / b.1) c.2)).symm
+      ▸ map_C B.subtype ▸ Polynomial.eval_C (R := Π y : Y, j y) ▸ rfl
+  simp only [closureInsertDivRingHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+    H.eval_map_div_eq_of_eval_map_div_eq habY this, map_C, eval_C]
+
+lemma closureInsertDivRingHom_map_div {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {i : X → Type*} {j : Y → Type*} [(x : X) → Field (i x)] [(y : Y) → Field (j y)]
+    {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)} {hA : SpringLike' A}
+    {hB : SpringLike' B} (H : hA.Hom hB) {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0) :
+    H.closureInsertDivRingHom habY
+      ⟨a.1 / b.1, mem_closure_of_mem <| B.carrier.mem_insert (a.1 / b.1)⟩
+        = H.h a / H.h b := by
+  have : ((repPoly' (mem_closure_of_mem <| B.carrier.mem_insert (a.1 / b.1))).map B.subtype).eval
+      (a.1 / b.1) = (Polynomial.X.map B.subtype).eval (a.1 / b.1) :=
+    (map_repPoly'_eval_eq (mem_closure_of_mem <| B.carrier.mem_insert (a.1 / b.1))).symm ▸
+      map_X B.subtype ▸ eval_X (R := Π y : Y, j y) ▸ rfl
+  simp only [closureInsertDivRingHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+    H.eval_map_div_eq_of_eval_map_div_eq habY this, map_X, eval_X]
+
+lemma closureInsertDivRingHom_map_mul_div_pow {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*} [(x : X) → Field (i x)]
+    [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)}
+    {hA : SpringLike' A} {hB : SpringLike' B} (H : hA.Hom hB) {a b : B}
+    (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0) (c : B) (n : ℕ) :
+    H.closureInsertDivRingHom habY
+      ⟨c * (a.1 / b.1) ^ n,
+        Subring.mul_mem _ (mem_closure_of_mem <| B.carrier.mem_insert_of_mem _ c.2)
+          (Subring.pow_mem _ (mem_closure_of_mem <| B.carrier.mem_insert (a.1 / b.1)) n)⟩
+      = H.h c * (H.h a / H.h b) ^ n := by
+  have : ((repPoly' (Subring.mul_mem _ (mem_closure_of_mem <| B.carrier.mem_insert_of_mem _ c.2)
+      (Subring.pow_mem _ (mem_closure_of_mem <| B.carrier.mem_insert (a.1 / b.1)) n))).map
+        B.subtype).eval (a.1 / b.1) =
+      ((C c * Polynomial.X ^ n).map B.subtype).eval (a.1 / b.1) :=
+    (map_repPoly'_eval_eq (Subring.mul_mem _ (mem_closure_of_mem <|
+      B.carrier.mem_insert_of_mem _ c.2) (Subring.pow_mem _ (mem_closure_of_mem <|
+        B.carrier.mem_insert (a.1 / b.1)) n))).symm ▸ Polynomial.map_mul B.subtype ▸
+        map_C B.subtype ▸ Polynomial.map_pow B.subtype n ▸ map_X B.subtype ▸
+        eval_mul (R := Π y : Y, j y) ▸ eval_pow (R := Π y : Y, j y) n ▸
+        eval_X (R := Π y : Y, j y) ▸ eval_C (R := Π y : Y, j y) ▸ rfl
+  simp only [closureInsertDivRingHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+    H.eval_map_div_eq_of_eval_map_div_eq habY this, Polynomial.map_mul, map_C, Polynomial.map_pow,
+    map_X, eval_mul, eval_C, eval_pow, eval_X]
+
+noncomputable def isIndHom.closureInsertDiv {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
+    {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
+    (hHvw.springLike'ClosureInsertDiv hAv hBw habY hBabw).Hom hBab where
+  f := H.f
+  h := H.closureInsertDivRingHom habY
+  forall_mem c := by
+    simp only [closureInsertDivRingHom, Polynomial.eval_map, Polynomial.eval₂]
+    refine Subring.sum_mem _ fun n hn => Subring.mul_mem _ ?_ ?_
+    · exact mem_closure_of_mem <| A.carrier.mem_insert_of_mem (H.h a / H.h b) <|
+        H.forall_mem ((repPoly' c.2).coeff n)
+    · exact Subring.pow_mem _ (mem_closure_of_mem <| A.carrier.mem_insert (H.h a / H.h b)) n
+  forall_eq_iff_eq c x := map_repPoly'_eval_eq c.2 ▸
+    H.eval_map_div_apply_eq_zero_iff_eval_map_div_apply_eq_zero habY (repPoly' c.2) x
+
+lemma isIndHom.closureInsertDivIsIndHom {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
+    {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
+    (hHvw.closureInsertDiv hAv hBw habY hBabw).isIndHom v w :=
+  fun c _ hc => map_repPoly'_eval_eq c.2 ▸ hHvw.map_eval_map_div_eq_map_eval_map_div habY hc
+
+lemma exists_eval_map_eq_and_eval_map_eq_of_subset {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    (H : hA.Hom hB) {F G : Finset ((Π y : Y, j y) × (Π y : Y, j y))} (hFG : F ⊆ G)
+    (hFB : ∀ f ∈ F, f.1 ∈ B ∧ f.2 ∈ B) (hGB : ∀ g ∈ G, g.1 ∈ B ∧ g.2 ∈ B) (p : MvPolynomial F B) :
+    ∃ q : MvPolynomial G B,
+      (p.map B.subtype).eval (fun f => f.1.1 / f.1.2) =
+        (q.map B.subtype).eval (fun g => g.1.1 / g.1.2) ∧
+      (p.map H.h).eval (fun f => H.h ⟨f.1.1, (hFB f.1 f.2).1⟩ / H.h ⟨f.1.2, (hFB f.1 f.2).2⟩) =
+        (q.map H.h).eval (fun g => H.h ⟨g.1.1, (hGB g.1 g.2).1⟩ / H.h ⟨g.1.2, (hGB g.1 g.2).2⟩) := by
+  refine ⟨p.rename fun f => ⟨f.1, hFG f.2⟩, ?_, ?_⟩
+  · simp only [p.map_rename, MvPolynomial.eval_rename]
+    congr
+  · simp only [p.map_rename, MvPolynomial.eval_rename]
+    congr
+
+lemma exists_eq_and_exists_eval_map_eq_eval_map {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {w : Π q : σ(Y), Valuation (j q.z.1) NNRat} (hBw : hB.isIndex w) (H : hA.Hom hB)
+    {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))} {n : ℕ} (hFn : F.card = n + 1) (f : F)
+    (hF : ∀ g ∈ F, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
+      (∃ hBg : SpringLike' (closure (B.carrier.insert (g.1 / g.2))), hBg.isIndex w))
+    (p : MvPolynomial F B) :
+    ∃ G : Finset ((Π y : Y, j y) × (Π y : Y, j y)), G.card = n ∧
+      ∃ hG : (∀ g ∈ G, (g.1 ∈ closure (B.carrier.insert (f.1.1 / f.1.2))) ∧
+        (g.2 ∈ closure (B.carrier.insert (f.1.1 / f.1.2))) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
+        (∃ hBg : SpringLike' (closure ((closure (B.carrier.insert (f.1.1 / f.1.2))).carrier.insert
+          (g.1 / g.2))), hBg.isIndex w)),
+        ∃ q : MvPolynomial G (closure (B.carrier.insert (f.1.1 / f.1.2))),
+          (p.map B.subtype).eval (fun g => g.1.1 / g.1.2) =
+            (q.map (Subring.closure (B.carrier.insert (f.1.1 / f.1.2))).subtype).eval
+              (fun g => g.1.1 / g.1.2) ∧
+          (p.map H.h).eval (fun g => H.h ⟨g.1.1, (hF g.1 g.2).1⟩ / H.h ⟨g.1.2, (hF g.1 g.2).2.1⟩) =
+            (q.map (H.closureInsertDivRingHom (a := ⟨f.1.1, (hF f.1 f.2).1⟩)
+              (b := ⟨f.1.2, (hF f.1 f.2).2.1⟩) (hF f.1 f.2).2.2.1)).eval
+                (fun g => H.closureInsertDivRingHom (a := ⟨f.1.1, (hF f.1 f.2).1⟩)
+                  (b := ⟨f.1.2, (hF f.1 f.2).2.1⟩) (hF f.1 f.2).2.2.1 ⟨g.1.1, (hG g.1 g.2).1⟩ /
+                    H.closureInsertDivRingHom (a := ⟨f.1.1, (hF f.1 f.2).1⟩)
+                      (b := ⟨f.1.2, (hF f.1 f.2).2.1⟩) (hF f.1 f.2).2.2.1
+                        ⟨g.1.2, (hG g.1 g.2).2.1⟩) := by
+  classical
+  refine ⟨F.erase f, ?_, fun g hgF => ⟨?_, ?_, fun y => ?_, ?_⟩, ?_⟩
+  · simp only [F.card_erase_eq_ite, SetLike.coe_mem, ↓reduceIte, hFn, add_tsub_cancel_right]
+  · exact mem_closure_of_mem <| B.carrier.mem_insert_of_mem _ (hF g (F.mem_of_mem_erase hgF)).1
+  · exact mem_closure_of_mem <| B.carrier.mem_insert_of_mem _ (hF g (F.mem_of_mem_erase hgF)).2.1
+  · exact (hF g (F.mem_of_mem_erase hgF)).2.2.1 y
+  · obtain ⟨hC, hCw⟩ := (hF f.1 f.2).2.2.2
+    have hBC : B.carrier ⊆ closure (B.carrier.insert (f.1.1 / f.1.2)) :=
+      fun b hbB => mem_closure_of_mem <| B.carrier.mem_insert_of_mem _ hbB
+    exact (hBw.exists_isIndex_iff_exists_isIndex_of_subset hBC hCw
+      (hF g (F.mem_of_mem_erase hgF)).1 (hF g (F.mem_of_mem_erase hgF)).2.1
+      (hF g (F.mem_of_mem_erase hgF)).2.2.1).1 (hF g (F.mem_of_mem_erase hgF)).2.2.2
+  · refine p.induction_on' (fun m b => ⟨MvPolynomial.monomial
+      (m.comapDomain (fun g : F.erase f => ⟨g, (F.mem_erase.mp g.2).2⟩) ?_)
+        ⟨b.1 * (f.1.1 / f.1.2) ^ m f, ?_⟩, ?_, ?_⟩) ?_
+    · simp only [Subtype.mk.injEq, SetLike.coe_eq_coe, implies_true, Set.injOn_of_eq_iff_eq]
+    · refine Subring.mul_mem _ ?_ ?_
+      · exact mem_closure_of_mem <| B.carrier.mem_insert_of_mem _ b.2
+      · exact Subring.pow_mem _ (mem_closure_of_mem <| B.carrier.mem_insert (f.1.1 / f.1.2)) (m f)
+    · simp only [MvPolynomial.map_monomial, subtype_apply, MvPolynomial.eval_monomial,
+        Finsupp.prod_pow, Finset.univ_eq_attach, mul_assoc,
+        ← Finset.mul_prod_erase _ _ (Finset.mem_attach F f)]
+      congr 1
+      congr 1
+      exact Finset.prod_bij'
+        (fun g hg => ⟨g.1, Finset.mem_erase.2
+          ⟨fun h => (Finset.mem_erase.1 hg).1 (Subtype.ext h), g.2⟩⟩)
+        (fun g _ => ⟨g.1, Finset.mem_of_mem_erase g.2⟩) (fun _ _ => Finset.mem_attach _ _)
+        (fun g _ => Finset.mem_erase.2 ⟨fun h => (Finset.mem_erase.1 g.2).1
+          (congrArg Subtype.val h), Finset.mem_attach _ _⟩)
+        (fun _ _ => Subtype.ext rfl) (fun _ _ => Subtype.ext rfl) (fun _ _ => rfl)
+    · simp only [MvPolynomial.map_monomial, MvPolynomial.eval_monomial, Finsupp.prod_pow,
+        Finset.univ_eq_attach, H.closureInsertDivRingHom_map_mul_div_pow, mul_assoc,
+        ← Finset.mul_prod_erase _ _ (Finset.mem_attach F f)]
+      congr 1
+      congr 1
+      refine Finset.prod_bij'
+        (fun g hg => ⟨g.1, Finset.mem_erase.2
+          ⟨fun h => (Finset.mem_erase.1 hg).1 (Subtype.ext h), g.2⟩⟩)
+        (fun g _ => ⟨g.1, Finset.mem_of_mem_erase g.2⟩) (fun _ _ => Finset.mem_attach _ _)
+        (fun g _ => Finset.mem_erase.2 ⟨fun h =>
+          (Finset.mem_erase.1 g.2).1 (congrArg Subtype.val h), Finset.mem_attach _ _⟩)
+        (fun _ _ => Subtype.ext rfl) (fun _ _ => Subtype.ext rfl)
+        (fun g _ => congrArg₂ _ (congrArg₂ _ ?_ ?_) rfl)
+      · rw [← H.closureInsertDivRingHom_map_eq_map]
+      · rw [← H.closureInsertDivRingHom_map_eq_map]
+    · rintro p1 p2 ⟨q1, hpq1, hpq1'⟩ ⟨q2, hpq2, hpq2'⟩
+      refine ⟨q1 + q2, ?_, ?_⟩
+      · simp only [map_add, hpq1, hpq2]
+      · simp only [map_add, hpq1', hpq2']
+
+lemma isIndHom.eval_map_apply_eq_zero_iff_eval_map_apply_eq_zero {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
+    (hF : ∀ g ∈ F, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
+      (∃ hBg : SpringLike' (closure (B.carrier.insert (g.1 / g.2))), hBg.isIndex w))
+    (p : MvPolynomial F B) (x : X) :
+    (p.map H.h).eval (fun f => H.h ⟨f.1.1, (hF f.1 f.2).1⟩ / H.h ⟨f.1.2, (hF f.1 f.2).2.1⟩) x = 0 ↔
+      (p.map B.subtype).eval (fun f => f.1.1 / f.1.2) (H.f x) = 0 := by
+  classical
+  suffices ∀ (n : ℕ) {C : Subring (Π x : X, i x)} {D : Subring (Π y : Y, j y)}
+    {hC : SpringLike' C} {hD : SpringLike' D} (hCv : hC.isIndex v) (hDw : hD.isIndex w)
+    {G : hC.Hom hD} (hGvw : G.isIndHom v w) {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
+    (hFn : F.card = n) (hF : ∀ g ∈ F, (g.1 ∈ D) ∧ (g.2 ∈ D) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
+      (∃ hDg : SpringLike' (closure (D.carrier.insert (g.1 / g.2))), hDg.isIndex w))
+    (p : MvPolynomial F D),
+    (p.map G.h).eval (fun f => G.h ⟨f.1.1, (hF f.1 f.2).1⟩ / G.h ⟨f.1.2, (hF f.1 f.2).2.1⟩) x = 0 ↔
+      (p.map D.subtype).eval (fun f => f.1.1 / f.1.2) (G.f x) = 0 by
+    exact this F.card hAv hBw hHvw rfl hF p
+  intro n
+  induction n with
+  | zero =>
+      intro C D hC hD hCv hDw G hGvw F hF0 hF p
+      haveI := F.isEmpty_coe_sort.2 <| F.card_eq_zero.1 hF0
+      rw [p.eq_C_of_isEmpty]
+      simp only [MvPolynomial.map_C, MvPolynomial.eval_C]
+      exact G.forall_eq_iff_eq (p.coeff 0) x
+  | succ n hn =>
+      intro C D hC hD hCv hDw G hGvw F hFn hF p
+      obtain ⟨f, hfF⟩ := F.card_pos.1 <| hFn ▸ n.zero_lt_succ
+      obtain ⟨F', hF'n, hF', q, hq1, hq2⟩ :=
+        G.exists_eq_and_exists_eval_map_eq_eval_map hDw hFn ⟨f, hfF⟩ hF p
+      exact hq1 ▸ hq2 ▸ hn
+        (hGvw.closureInsertDivIsIndex hCv hDw (a := ⟨f.1, (hF f hfF).1⟩) (b := ⟨f.2, (hF f hfF).2.1⟩)
+          (hF f hfF).2.2.1 (hF f hfF).2.2.2.choose_spec) (hF f hfF).2.2.2.choose_spec
+        (hGvw.closureInsertDivIsIndHom hCv hDw (a := ⟨f.1, (hF f hfF).1⟩)
+          (b := ⟨f.2, (hF f hfF).2.1⟩) (hF f hfF).2.2.1 (hF f hfF).2.2.2.choose_spec) hF'n hF' q
+
+lemma isIndHom.eval_map_eq_zero_of_eval_map_eq_zero {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
+    (hF : ∀ g ∈ F, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
+      (∃ hBg : SpringLike' (closure (B.carrier.insert (g.1 / g.2))), hBg.isIndex w))
+    {p : MvPolynomial F B} (hpF : (p.map B.subtype).eval (fun f => f.1.1 / f.1.2) = 0) :
+    (p.map H.h).eval (fun f => H.h ⟨f.1.1, (hF f.1 f.2).1⟩ / H.h ⟨f.1.2, (hF f.1 f.2).2.1⟩)
+      = 0 := by
+  ext x
+  exact (hHvw.eval_map_apply_eq_zero_iff_eval_map_apply_eq_zero hAv hBw hF p x).2 (hpF ▸ rfl)
+
+lemma isIndHom.eval_map_eq_of_eval_map_eq {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
+    (hF : ∀ g ∈ F, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
+      (∃ hBg : SpringLike' (closure (B.carrier.insert (g.1 / g.2))), hBg.isIndex w))
+    {p q : MvPolynomial F B}
+    (hpqF : (p.map B.subtype).eval (fun f => f.1.1 / f.1.2) =
+      (q.map B.subtype).eval (fun f => f.1.1 / f.1.2)) :
+    (p.map H.h).eval (fun f => H.h ⟨f.1.1, (hF f.1 f.2).1⟩ / H.h ⟨f.1.2, (hF f.1 f.2).2.1⟩)
+      = (q.map H.h).eval (fun f => H.h ⟨f.1.1, (hF f.1 f.2).1⟩ / H.h ⟨f.1.2, (hF f.1 f.2).2.1⟩) :=
+  eq_of_sub_eq_zero <| (p.map H.h).eval_sub _ ▸ (MvPolynomial.map H.h).map_sub p q ▸
+    hHvw.eval_map_eq_zero_of_eval_map_eq_zero hAv hBw hF <|
+      (MvPolynomial.map B.subtype).map_sub p q ▸
+        (p.map B.subtype).eval_sub (q := q.map B.subtype) _ ▸ sub_eq_zero_of_eq hpqF
+
+open Classical in
+lemma isIndHom.eval_map_eq_of_eval_map_eq' {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {F G : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
+    (hF : ∀ f ∈ F, (f.1 ∈ B) ∧ (f.2 ∈ B) ∧ (∀ y : Y, f.2 y = 0 → f.1 y = 0) ∧
+      (∃ hBf : SpringLike' (closure (B.carrier.insert (f.1 / f.2))), hBf.isIndex w))
+    (hG : ∀ g ∈ G, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
+      (∃ hBg : SpringLike' (closure (B.carrier.insert (g.1 / g.2))), hBg.isIndex w))
+    {p : MvPolynomial F B} {q : MvPolynomial G B}
+    (hpqFG : (p.map B.subtype).eval (fun f => f.1.1 / f.1.2) =
+      (q.map B.subtype).eval (fun g => g.1.1 / g.1.2)) :
+    (p.map H.h).eval (fun f => H.h ⟨f.1.1, (hF f.1 f.2).1⟩ / H.h ⟨f.1.2, (hF f.1 f.2).2.1⟩)
+      = (q.map H.h).eval (fun g => H.h ⟨g.1.1, (hG g.1 g.2).1⟩ / H.h ⟨g.1.2, (hG g.1 g.2).2.1⟩) := by
+  have h1 : F ⊆ F ∪ G := Finset.subset_union_left
+  have h2 : G ⊆ F ∪ G := Finset.subset_union_right
+  obtain ⟨s1, hs1, hs1'⟩ := H.exists_eval_map_eq_and_eval_map_eq_of_subset h1
+    (fun f hf => ⟨(hF f hf).1, (hF f hf).2.1⟩)
+      (fun f hf => (Finset.mem_union.1 hf).elim (fun hf => ⟨(hF f hf).1, (hF f hf).2.1⟩)
+        (fun hf => ⟨(hG f hf).1, (hG f hf).2.1⟩)) p
+  obtain ⟨s2, hs2, hs2'⟩ := H.exists_eval_map_eq_and_eval_map_eq_of_subset h2
+    (fun g hg => ⟨(hG g hg).1, (hG g hg).2.1⟩)
+      (fun g hg => (Finset.mem_union.1 hg).elim (fun hg => ⟨(hF g hg).1, (hF g hg).2.1⟩)
+        (fun hg => ⟨(hG g hg).1, (hG g hg).2.1⟩)) q
+  exact hs1' ▸ hs2' ▸ hHvw.eval_map_eq_of_eval_map_eq hAv hBw
+    (fun g hg => (F.mem_union.1 hg).elim (hF g) (hG g)) (hs1 ▸ hs2 ▸ hpqFG)
+
+lemma isIndHom.map_eval_map_eq_map_eval_map {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
+    (hF : ∀ g ∈ F, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
+      (∃ hBg : SpringLike' (closure (B.carrier.insert (g.1 / g.2))), hBg.isIndex w))
+    {p : MvPolynomial F B} {pair : σ(X)}
+    (hpF : (p.map H.h).eval
+      (fun f => H.h ⟨f.1.1, (hF f.1 f.2).1⟩ / H.h ⟨f.1.2, (hF f.1 f.2).2.1⟩) pair.z.1 ≠ 0) :
+    v pair ((p.map H.h).eval
+      (fun f => H.h ⟨f.1.1, (hF f.1 f.2).1⟩ / H.h ⟨f.1.2, (hF f.1 f.2).2.1⟩) pair.z.1) =
+    w (pair.induced H.continuous) ((p.map B.subtype).eval
+      (fun f => f.1.1 / f.1.2) (H.f pair.z.1)) := by
+  suffices ∀ (n : ℕ) {C : Subring (Π x : X, i x)} {D : Subring (Π y : Y, j y)} {hC : SpringLike' C}
+    {hD : SpringLike' D} (hCv : hC.isIndex v) (hDw : hD.isIndex w) {G : hC.Hom hD}
+    (hGvw : G.isIndHom v w) {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))} (hFn : F.card = n)
+    (hF : ∀ g ∈ F, (g.1 ∈ D) ∧ (g.2 ∈ D) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
+      (∃ hDg : SpringLike' (closure (D.carrier.insert (g.1 / g.2))), hDg.isIndex w))
+    {p : MvPolynomial F D}
+    (hpF : (p.map G.h).eval
+      (fun f => G.h ⟨f.1.1, (hF f.1 f.2).1⟩ / G.h ⟨f.1.2, (hF f.1 f.2).2.1⟩) pair.z.1 ≠ 0),
+    v pair ((p.map G.h).eval
+      (fun f => G.h ⟨f.1.1, (hF f.1 f.2).1⟩ / G.h ⟨f.1.2, (hF f.1 f.2).2.1⟩) pair.z.1) =
+    w (pair.induced G.continuous) ((p.map D.subtype).eval
+      (fun f => f.1.1 / f.1.2) (G.f pair.z.1)) by
+    exact this F.card hAv hBw hHvw rfl hF hpF
+  intro n
+  induction n with
+  | zero =>
+      intro C D hC hD hCv hDw G hGvw F hF0 hF p
+      haveI := F.isEmpty_coe_sort.2 <| F.card_eq_zero.1 hF0
+      rw [p.eq_C_of_isEmpty]
+      simp only [MvPolynomial.map_C, MvPolynomial.eval_C]
+      exact hGvw (p.coeff 0) pair
+  | succ n hn =>
+      intro C D hC hD hCv hDw G hGvw F hFn hF p
+      obtain ⟨f, hfF⟩ := F.card_pos.1 <| hFn ▸ n.zero_lt_succ
+      obtain ⟨F', hF'n, hF', q, hq1, hq2⟩ :=
+        G.exists_eq_and_exists_eval_map_eq_eval_map hDw hFn ⟨f, hfF⟩ hF p
+      exact hq1 ▸ hq2 ▸ hn
+        (hGvw.closureInsertDivIsIndex hCv hDw (a := ⟨f.1, (hF f hfF).1⟩) (b := ⟨f.2, (hF f hfF).2.1⟩)
+          (hF f hfF).2.2.1 (hF f hfF).2.2.2.choose_spec) (hF f hfF).2.2.2.choose_spec
+        (hGvw.closureInsertDivIsIndHom hCv hDw (a := ⟨f.1, (hF f hfF).1⟩)
+          (b := ⟨f.2, (hF f hfF).2.1⟩) (hF f hfF).2.2.1 (hF f hfF).2.2.2.choose_spec) hF'n hF'
+
+open Classical in
+noncomputable def isIndHom.closureUnionRingHom {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
+    Subring.closure (B.carrier ∪
+      { c : Π y : Y, j y | ∃ a b, c = a / b ∧ a ∈ B ∧ b ∈ B ∧ (∀ y : Y, b y = 0 → a y = 0) ∧
+        ∃ hBc : SpringLike' (Subring.closure (B.carrier.insert c)), hBc.isIndex w }) →+*
+      Π x : X, i x where
+  toFun := fun b => ((RepMvPoly b.2).map H.h).eval
+    fun f : RepFinset b.2 =>
+      H.h ⟨f.1.1, ((forall_mem_and_mem_of_mem_exists_isIndex b.2) f.1 f.2).1⟩ /
+        H.h ⟨f.1.2, ((forall_mem_and_mem_of_mem_exists_isIndex b.2) f.1 f.2).2⟩
+  map_one' := by
+    have : ((RepMvPoly (closure (B.carrier ∪
+        { c : Π y : Y, j y | ∃ a b, c = a / b ∧ a ∈ B ∧ b ∈ B ∧ (∀ y : Y, b y = 0 → a y = 0) ∧
+          ∃ hBc : SpringLike' (Subring.closure (B.carrier.insert c)), hBc.isIndex w })).one_mem).map
+            B.subtype).eval (fun f => f.1.1 / f.1.2) =
+        ((MvPolynomial.C 1).map B.subtype).eval (fun f : RepFinset (closure (B.carrier ∪
+          { c : Π y : Y, j y | ∃ a b, c = a / b ∧ a ∈ B ∧ b ∈ B ∧ (∀ y : Y, b y = 0 → a y = 0) ∧
+            ∃ hBc : SpringLike' (Subring.closure (B.carrier.insert c)), hBc.isIndex w })).one_mem
+              => f.1.1 / f.1.2) := by
+      simp only [map_repMvPoly_eval_eq_of_mem_exists_isIndex (closure (B.carrier ∪ _)).one_mem,
+        map_one]
+    exact hHvw.eval_map_eq_of_eval_map_eq hAv hBw (exists_eval_map_eq_of_mem_exists_isIndex
+      (closure (B.carrier ∪ _)).one_mem).choose_spec.1 this ▸ MvPolynomial.map_C H.h 1 ▸
+        MvPolynomial.eval_C (R := Π x : X, i x) _ ▸ H.h.map_one
+  map_mul' a b := by
+    have ha : RepFinset a.2 ⊆ RepFinset a.2 ∪ RepFinset b.2 := Finset.subset_union_left
+    have hb : RepFinset b.2 ⊆ RepFinset a.2 ∪ RepFinset b.2 := Finset.subset_union_right
+    obtain ⟨q1, hq1, hq1'⟩ := H.exists_eval_map_eq_and_eval_map_eq_of_subset ha
+      (forall_mem_and_mem_of_mem_exists_isIndex a.2)
+      (fun f hf => (Finset.mem_union.1 hf).elim
+        (fun hf => forall_mem_and_mem_of_mem_exists_isIndex a.2 f hf)
+        (fun hf => forall_mem_and_mem_of_mem_exists_isIndex b.2 f hf)) (RepMvPoly a.2)
+    obtain ⟨q2, hq2, hq2'⟩ := H.exists_eval_map_eq_and_eval_map_eq_of_subset hb
+      (forall_mem_and_mem_of_mem_exists_isIndex b.2)
+      (fun f hf => (Finset.mem_union.1 hf).elim
+        (fun hf => forall_mem_and_mem_of_mem_exists_isIndex a.2 f hf)
+        (fun hf => forall_mem_and_mem_of_mem_exists_isIndex b.2 f hf)) (RepMvPoly b.2)
+    simp only [hq1', hq2', ← MvPolynomial.eval_mul, ← (MvPolynomial.map H.h).map_mul]
+    refine hHvw.eval_map_eq_of_eval_map_eq' hAv hBw ?_ (fun f hf => ?_) ?_
+    · exact (exists_eval_map_eq_of_mem_exists_isIndex (a * b).2).choose_spec.1
+    · refine (Finset.mem_union.1 hf).elim ?_ ?_
+      · exact (exists_eval_map_eq_of_mem_exists_isIndex a.2).choose_spec.1 f
+      · exact (exists_eval_map_eq_of_mem_exists_isIndex b.2).choose_spec.1 f
+    · simp only [map_repMvPoly_eval_eq_of_mem_exists_isIndex (a * b).2, map_mul, ← hq1, ← hq2,
+        map_repMvPoly_eval_eq_of_mem_exists_isIndex a.2,
+        map_repMvPoly_eval_eq_of_mem_exists_isIndex b.2, coe_mul]
+  map_zero' := hHvw.eval_map_eq_zero_of_eval_map_eq_zero hAv hBw
+    (exists_eval_map_eq_of_mem_exists_isIndex (closure (B.carrier ∪ _)).zero_mem).choose_spec.1
+      (map_repMvPoly_eval_eq_of_mem_exists_isIndex (closure (B.carrier ∪ _)).zero_mem)
+  map_add' a b := by
+    have ha : RepFinset a.2 ⊆ RepFinset a.2 ∪ RepFinset b.2 := Finset.subset_union_left
+    have hb : RepFinset b.2 ⊆ RepFinset a.2 ∪ RepFinset b.2 := Finset.subset_union_right
+    obtain ⟨q1, hq1, hq1'⟩ := H.exists_eval_map_eq_and_eval_map_eq_of_subset ha
+      (forall_mem_and_mem_of_mem_exists_isIndex a.2)
+      (fun f hf => (Finset.mem_union.1 hf).elim
+        (fun hf => forall_mem_and_mem_of_mem_exists_isIndex a.2 f hf)
+        (fun hf => forall_mem_and_mem_of_mem_exists_isIndex b.2 f hf)) (RepMvPoly a.2)
+    obtain ⟨q2, hq2, hq2'⟩ := H.exists_eval_map_eq_and_eval_map_eq_of_subset hb
+      (forall_mem_and_mem_of_mem_exists_isIndex b.2)
+      (fun f hf => (Finset.mem_union.1 hf).elim
+        (fun hf => forall_mem_and_mem_of_mem_exists_isIndex a.2 f hf)
+        (fun hf => forall_mem_and_mem_of_mem_exists_isIndex b.2 f hf)) (RepMvPoly b.2)
+    simp only [hq1', hq2', ← MvPolynomial.eval_add, ← (MvPolynomial.map H.h).map_add]
+    refine hHvw.eval_map_eq_of_eval_map_eq' hAv hBw ?_ (fun f hf => ?_) ?_
+    · exact (exists_eval_map_eq_of_mem_exists_isIndex (a + b).2).choose_spec.1
+    · refine (Finset.mem_union.1 hf).elim ?_ ?_
+      · exact (exists_eval_map_eq_of_mem_exists_isIndex a.2).choose_spec.1 f
+      · exact (exists_eval_map_eq_of_mem_exists_isIndex b.2).choose_spec.1 f
+    · simp only [map_repMvPoly_eval_eq_of_mem_exists_isIndex (a + b).2, map_add, ← hq1, ← hq2,
+        map_repMvPoly_eval_eq_of_mem_exists_isIndex a.2,
+        map_repMvPoly_eval_eq_of_mem_exists_isIndex b.2, coe_add]
+
+lemma isIndHom.closureUnionRingHom_map_eq_map {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {b : Π y : Y, j y} (hb1 : b ∈ B)
+    (hb2 : b ∈ Subring.closure (B.carrier ∪
+      { c : Π y : Y, j y | ∃ a b, c = a / b ∧ a ∈ B ∧ b ∈ B ∧ (∀ y : Y, b y = 0 → a y = 0) ∧
+        ∃ hBc : SpringLike' (Subring.closure (B.carrier.insert c)), hBc.isIndex w })) :
+    hHvw.closureUnionRingHom hAv hBw ⟨b, hb2⟩ = H.h ⟨b, hb1⟩ := by
+  have : ((RepMvPoly hb2).map B.subtype).eval (fun f => f.1.1 / f.1.2) =
+      ((MvPolynomial.C ⟨b, hb1⟩).map B.subtype).eval (fun f : RepFinset hb2 => f.1.1 / f.1.2) := by
+    simp only [map_repMvPoly_eval_eq_of_mem_exists_isIndex hb2, MvPolynomial.map_C, subtype_apply,
+      MvPolynomial.eval_C]
+  erw [hHvw.eval_map_eq_of_eval_map_eq hAv hBw
+    (exists_eval_map_eq_of_mem_exists_isIndex hb2).choose_spec.1 this,
+      MvPolynomial.map_C H.h ⟨b, hb1⟩]
+  simp only [MvPolynomial.eval_C]
+
+noncomputable def isIndHom.closureUnion {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
+    hAv.springLike'ClosureUnion.Hom hBw.springLike'ClosureUnion where
+  f := H.f
+  h := hHvw.closureUnionRingHom hAv hBw
+  forall_mem b := by
+    simp only [closureUnionRingHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
+    refine (RepMvPoly b.2).induction_on' (fun m c => ?_) (fun p q hp hq => ?_)
+    · simp only [MvPolynomial.map_monomial, MvPolynomial.eval_monomial]
+      refine Subring.mul_mem _ ?_ ?_
+      · exact mem_closure_of_mem (A.carrier.mem_union_left _ (H.forall_mem c))
+      · refine Subring.prod_mem _ fun d hd => Subring.pow_mem _ ?_ (m d)
+        refine mem_closure_of_mem <| Set.mem_union_right _ <|
+          ⟨H.h ⟨d.1.1, ?_⟩, H.h ⟨d.1.2, ?_⟩, rfl, H.forall_mem _, H.forall_mem _, ?_, ?_⟩
+        · exact (forall_mem_and_mem_of_mem_exists_isIndex b.2 d d.2).1
+        · exact (forall_mem_and_mem_of_mem_exists_isIndex b.2 d d.2).2
+        · exact H.forall_imp_of_forall_imp (forall_forall_imp_of_mem_exists_isIndex b.2 d d.2)
+        · have h1 := (forall_exists_isIndex_of_mem_exists_isIndex b.2 d d.2).choose_spec
+          have h2 := (forall_forall_imp_of_mem_exists_isIndex b.2 d d.2)
+          let e : B := ⟨d.1.1, (forall_mem_and_mem_of_mem_exists_isIndex b.2 d d.2).1⟩
+          let f : B := ⟨d.1.2, (forall_mem_and_mem_of_mem_exists_isIndex b.2 d d.2).2⟩
+          exact ⟨hHvw.springLike'ClosureInsertDiv hAv hBw (a := e) (b := f) h2 h1,
+            hHvw.closureInsertDivIsIndex hAv hBw (a := e) (b := f) h2 h1⟩
+    · simp only [map_add]
+      exact Subring.add_mem _ hp hq
+  forall_eq_iff_eq b := map_repMvPoly_eval_eq_of_mem_exists_isIndex b.2 ▸
+    hHvw.eval_map_apply_eq_zero_iff_eval_map_apply_eq_zero hAv hBw
+      (exists_eval_map_eq_of_mem_exists_isIndex b.2).choose_spec.1 (RepMvPoly b.2)
+
+lemma isIndHom.closureUnionIsIndHom {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
+    (hHvw.closureUnion hAv hBw).isIndHom v w :=
+  fun b _ hbp => map_repMvPoly_eval_eq_of_mem_exists_isIndex b.2 ▸
+    hHvw.map_eval_map_eq_map_eval_map hAv hBw
+      (exists_eval_map_eq_of_mem_exists_isIndex b.2).choose_spec.1 hbp
+
+noncomputable def isIndHom.indExtForVIsIndHom {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
+    (n : ℕ) → { G : (hAv.indExtForV n).Hom (hBw.indExtForV n) // G.f = H.f ∧ G.isIndHom v w }
+  | 0 => ⟨H, rfl, hHvw⟩
+  | n + 1 =>
+      ⟨{ f := H.f
+         h := (hHvw.indExtForVIsIndHom hAv hBw n).2.2.closureUnionRingHom
+           (hAv.indExtForVIsIndex n) (hBw.indExtForVIsIndex n)
+         forall_mem := ((hHvw.indExtForVIsIndHom hAv hBw n).2.2.closureUnion
+           (hAv.indExtForVIsIndex n) (hBw.indExtForVIsIndex n)).forall_mem
+         forall_eq_iff_eq b x := by
+           refine (((hHvw.indExtForVIsIndHom hAv hBw n).2.2.closureUnion (hAv.indExtForVIsIndex n)
+             (hBw.indExtForVIsIndex n)).forall_eq_iff_eq b x).trans ?_
+           erw [(hHvw.indExtForVIsIndHom hAv hBw n).2.1] }, rfl, by
+         have := (hHvw.indExtForVIsIndHom hAv hBw n).2.2.closureUnionIsIndHom
+           (hAv.indExtForVIsIndex n) (hBw.indExtForVIsIndex n)
+         simp only [closureUnion, (hHvw.indExtForVIsIndHom hAv hBw n).2.1] at this
+         exact this⟩
+
+lemma isIndHom.indExtForVIsIndHom_zero_h {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
+    (hHvw.indExtForVIsIndHom hAv hBw 0).1.h = H.h := rfl
+
+lemma isIndHom.indExtForVIsIndHom_succ_h {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) (n : ℕ) :
+    (hHvw.indExtForVIsIndHom hAv hBw (n + 1)).1.h =
+      (hHvw.indExtForVIsIndHom hAv hBw n).2.2.closureUnionRingHom
+        (hAv.indExtForVIsIndex n) (hBw.indExtForVIsIndex n) := rfl
+
+lemma isIndHom.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_succ_h_map {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {b : Π y : Y, j y} {n : ℕ} (hbn1 : b ∈ IndExtForV w B n) (hbn2 : b ∈ IndExtForV w B (n + 1)) :
+    (hHvw.indExtForVIsIndHom hAv hBw n).1.h ⟨b, hbn1⟩ =
+      (hHvw.indExtForVIsIndHom hAv hBw (n + 1)).1.h ⟨b, hbn2⟩ :=
+  ((hHvw.indExtForVIsIndHom hAv hBw n).2.2.closureUnionRingHom_map_eq_map
+    (hAv.indExtForVIsIndex n) (hBw.indExtForVIsIndex n) hbn1 hbn2).symm
+
+lemma isIndHom.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_add_h_map {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {b : Π y : Y, j y} {m n : ℕ} (hbm : b ∈ IndExtForV w B m) (hbmn : b ∈ IndExtForV w B (m + n)) :
+    (hHvw.indExtForVIsIndHom hAv hBw m).1.h ⟨b, hbm⟩ =
+      (hHvw.indExtForVIsIndHom hAv hBw (m + n)).1.h ⟨b, hbmn⟩ := by
+  induction n with
+  | zero => simp only [m.add_zero]
+  | succ n hn =>
+      have : hHvw.indExtForVIsIndHom hAv hBw (m + (n + 1)) =
+          hHvw.indExtForVIsIndHom hAv hBw (m + n + 1) := by rfl
+      exact (hn <| mem_indExtForV_add_of_mem_indExtForV n hbm) ▸ this.symm ▸
+        hHvw.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_succ_h_map hAv hBw
+          (mem_indExtForV_add_of_mem_indExtForV n hbm) _
+
+lemma isIndHom.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_add_h_map' {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {b : Π y : Y, j y} {m n : ℕ} (hbn : b ∈ IndExtForV w B n) (hbmn : b ∈ IndExtForV w B (m + n)) :
+    (hHvw.indExtForVIsIndHom hAv hBw n).1.h ⟨b, hbn⟩ =
+      (hHvw.indExtForVIsIndHom hAv hBw (m + n)).1.h ⟨b, hbmn⟩ := by
+  rw [hHvw.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_add_h_map hAv hBw hbn
+    (mem_indExtForV_add_of_mem_indExtForV m hbn)]
+  congr 1
+  · rw [add_comm]
+  · rw [add_comm]
+  · rw [add_comm]
+  · rw [add_comm]
+  · rw [add_comm]
+  · congr 1
+    · rw [add_comm]
+    · exact proof_irrel_heq (mem_indExtForV_add_of_mem_indExtForV m hbn) hbmn
+
+lemma isIndHom.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_h_map {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
+    {b : Π y : Y, j y} {m n : ℕ} (hbm : b ∈ IndExtForV w B m) (hbn : b ∈ IndExtForV w B n) :
+    (hHvw.indExtForVIsIndHom hAv hBw m).1.h ⟨b, hbm⟩ =
+      (hHvw.indExtForVIsIndHom hAv hBw n).1.h ⟨b, hbn⟩ := by
+  wlog hmn : m ≤ n generalizing m n b hbm hbn
+  · exact (this hbn hbm <| le_of_not_ge hmn).symm
+  · refine hHvw.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_add_h_map hAv hBw hbm
+      (mem_indExtForV_add_of_mem_indExtForV (n - m) hbm) ▸ ?_
+    congr 1
+    · rw [m.add_sub_of_le hmn]
+    · rw [m.add_sub_of_le hmn]
+    · rw [m.add_sub_of_le hmn]
+    · rw [m.add_sub_of_le hmn]
+    · rw [m.add_sub_of_le hmn]
+    · congr 1
+      · rw [m.add_sub_of_le hmn]
+      · exact proof_irrel_heq (mem_indExtForV_add_of_mem_indExtForV (n - m) hbm) hbn
+
+noncomputable def isIndHom.iSupExtForVRingHom {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
+    ISupExtForV w B →+* Π x : X, i x where
+  toFun := fun b =>
+    (hHvw.indExtForVIsIndHom hAv hBw ((mem_iSupExtForV_iff w B b.1).1 b.2).choose).1.h
+      ⟨b, ((mem_iSupExtForV_iff w B b.1).1 b.2).choose_spec⟩
+  map_one' := by erw [map_one]
+  map_mul' a b := by
+    have ha := mem_indExtForV_add_of_mem_indExtForV ((mem_iSupExtForV_iff w B b.1).1 b.2).choose
+      ((mem_iSupExtForV_iff w B a.1).1 a.2).choose_spec
+    have hb := mem_indExtForV_add_of_mem_indExtForV' ((mem_iSupExtForV_iff w B a.1).1 a.2).choose
+      ((mem_iSupExtForV_iff w B b.1).1 b.2).choose_spec
+    have ha1 := hHvw.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_add_h_map hAv hBw
+      ((mem_iSupExtForV_iff w B a.1).1 a.2).choose_spec ha
+    have hb1 := hHvw.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_add_h_map' hAv hBw
+      ((mem_iSupExtForV_iff w B b.1).1 b.2).choose_spec hb
+    simp only [coe_mul, ha1, hb1, ← map_mul,
+      hHvw.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_h_map hAv hBw _ (Subring.mul_mem _ ha hb)]
+    rfl
+  map_zero' := by erw [map_zero]
+  map_add' a b := by
+    have ha := mem_indExtForV_add_of_mem_indExtForV ((mem_iSupExtForV_iff w B b.1).1 b.2).choose
+      ((mem_iSupExtForV_iff w B a.1).1 a.2).choose_spec
+    have hb := mem_indExtForV_add_of_mem_indExtForV' ((mem_iSupExtForV_iff w B a.1).1 a.2).choose
+      ((mem_iSupExtForV_iff w B b.1).1 b.2).choose_spec
+    have ha1 := hHvw.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_add_h_map hAv hBw
+      ((mem_iSupExtForV_iff w B a.1).1 a.2).choose_spec ha
+    have hb1 := hHvw.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_add_h_map' hAv hBw
+      ((mem_iSupExtForV_iff w B b.1).1 b.2).choose_spec hb
+    simp only [coe_add, ha1, hb1, ← map_add,
+      hHvw.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_h_map hAv hBw _ (Subring.add_mem _ ha hb)]
+    rfl
+
+noncomputable def isIndHom.iSupExtForV {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
+    hAv.iSupExtForV.Hom hBw.iSupExtForV where
+  f := H.f
+  h := hHvw.iSupExtForVRingHom hAv hBw
+  forall_mem b := (mem_iSupExtForV_iff v A _).2 ⟨((mem_iSupExtForV_iff w B b.1).1 b.2).choose,
+    (hHvw.indExtForVIsIndHom hAv hBw ((mem_iSupExtForV_iff w B b.1).1 b.2).choose).1.forall_mem
+      ⟨b.1, ((mem_iSupExtForV_iff w B b.1).1 b.2).choose_spec⟩⟩
+  forall_eq_iff_eq b :=
+    (hHvw.indExtForVIsIndHom hAv hBw ((mem_iSupExtForV_iff w B b.1).1 b.2).choose).2.1 ▸
+      (hHvw.indExtForVIsIndHom hAv hBw
+        ((mem_iSupExtForV_iff w B b.1).1 b.2).choose).1.forall_eq_iff_eq
+          ⟨b.1, ((mem_iSupExtForV_iff w B b.1).1 b.2).choose_spec⟩
+
+lemma isIndHom.iSupExtForVIsIndHom {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
+    (hHvw.iSupExtForV hAv hBw).isIndHom v w := by
+  intro b p hbp
+  delta iSupExtForV
+  refine (hHvw.indExtForVIsIndHom hAv hBw ((mem_iSupExtForV_iff w B b.1).1 b.2).choose).2.2
+    ⟨b.1, ((mem_iSupExtForV_iff w B b.1).1 b.2).choose_spec⟩ p hbp ▸ ?_
+  have h1 := (hHvw.indExtForVIsIndHom hAv hBw ((mem_iSupExtForV_iff w B b.1).1 b.2).choose).2.1
+  have h2 : p.induced (indExtForVIsIndHom hAv hBw hHvw
+      ((mem_iSupExtForV_iff w B b.1).1 b.2).choose).1.continuous = p.induced H.continuous := by
+    congr
+  congr 1
+  · congr
+  · congr
+  · rw [h2]
+  · congr
+  · congr
+  · exact congr_arg_heq b.1 (congrFun h1 p.z.1)
+
+end SpringLike'.Hom
+
+end ProvingProp2AndRelatedResults

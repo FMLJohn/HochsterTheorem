@@ -5,6 +5,8 @@ import HochsterCopy.Section2
 
 open CategoryTheory ConstructibleTop OreLocalization PrimeSpectrum RingHom TopologicalSpace Topology
 
+universe u
+
 /--
 The category of springs. Mathematically, a spring is a pair `(X, A)` where `A` is a commutative
 ring whose nilradical is `{0}`, and `X` is a dense patch in `PrimeSpectrum A`. In this structure,
@@ -325,6 +327,83 @@ noncomputable def springLike.spring.isAffine.homeomorph {X : Type*} [Topological
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (h : hA.springLike.spring.isAffine) :
     X ≃ₜ PrimeSpectrum A := h.homeomorph
 
+structure Hom {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {i : X → Type*} {j : Y → Type*} [(x : X) → CommRing (i x)] [(y : Y) → CommRing (j y)]
+    [(x : X) → IsDomain (i x)] [(y : Y) → IsDomain (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} (hA : SpringLike' A) (hB : SpringLike' B) where
+  f : X → Y
+  h : B →+* Π x : X, i x
+  forall_mem (b : B) : h b ∈ A
+  forall_eq_iff_eq (b : B) (x : X) : h b x = 0 ↔ b.1 (f x) = 0
+
+namespace Hom
+
+lemma comap_comp_springLike_spring_f {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {i : X → Type*} {j : Y → Type*} [(x : X) → CommRing (i x)] [(y : Y) → CommRing (j y)]
+    [(x : X) → IsDomain (i x)] [(y : Y) → IsDomain (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B} (H : hA.Hom hB) :
+    comap (H.h.codRestrict A H.forall_mem) ∘ hA.springLike.spring.f =
+      hB.springLike.spring.f ∘ H.f := by
+  ext x b
+  exact H.forall_eq_iff_eq b x
+
+lemma comap_comp_homeomorph_of_isAffine {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {i : X → Type*} {j : Y → Type*} [(x : X) → CommRing (i x)] [(y : Y) → CommRing (j y)]
+    [(x : X) → IsDomain (i x)] [(y : Y) → IsDomain (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    (hhA : hA.springLike.spring.isAffine) (hhB : hB.springLike.spring.isAffine) (H : hA.Hom hB) :
+    comap (H.h.codRestrict A H.forall_mem) ∘ hhA.homeomorph = hhB.homeomorph ∘ H.f :=
+  H.comap_comp_springLike_spring_f
+
+lemma exist_comap_comp_homeomorph_of_isAffine {X Y : Type u}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type u} {j : Y → Type u}
+    [(x : X) → CommRing (i x)] [(y : Y) → CommRing (j y)] [(x : X) → IsDomain (i x)]
+    [(y : Y) → IsDomain (j y)] {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)}
+    {hA : SpringLike' A} {hB : SpringLike' B} (hhA : hA.springLike.spring.isAffine)
+    (hhB : hB.springLike.spring.isAffine) (H : hA.Hom hB) :
+    ∃ S T : Type u, ∃ _ : CommRing S, ∃ _ : CommRing T, ∃ h : S →+* T,
+      ∃ h₁ : X ≃ₜ PrimeSpectrum T, ∃ h₂ : Y ≃ₜ PrimeSpectrum S, comap h ∘ h₁ = h₂ ∘ H.f :=
+  ⟨B, A, inferInstance, inferInstance, H.h.codRestrict A H.forall_mem, hhA.homeomorph,
+    hhB.homeomorph, H.comap_comp_springLike_spring_f⟩
+
+def springHom {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {i : X → Type*} {j : Y → Type*} [(x : X) → CommRing (i x)] [(y : Y) → CommRing (j y)]
+    [(x : X) → IsDomain (i x)] [(y : Y) → IsDomain (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
+    (H : hA.Hom hB) : hA.springLike.spring.Hom hB.springLike.spring where
+  hom' := H.h.codRestrict A H.forall_mem
+  image_subset := fun _ ⟨_, ⟨x, hxq⟩, hqp⟩ =>
+    hqp ▸ hxq ▸ (comap (H.h.codRestrict A H.forall_mem)).comp_apply ▸
+    H.comap_comp_springLike_spring_f ▸ Function.comp_apply ▸ Set.mem_range_self (H.f x)
+
+lemma continuous {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {i : X → Type*} {j : Y → Type*} [(x : X) → CommRing (i x)] [(y : Y) → CommRing (j y)]
+    [(x : X) → IsDomain (i x)] [(y : Y) → IsDomain (j y)] {A : Subring (Π x : X, i x)}
+    {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B} (H : hA.Hom hB) :
+    Continuous H.f := by
+  have : H.f = hB.springLike.spring.isEmbedding.toHomeomorph.symm ∘
+      Set.MapsTo.restrict (comap (H.h.codRestrict A H.forall_mem))
+        (Set.range hA.springLike.spring.f) (Set.range hB.springLike.spring.f) (fun p hp =>
+          H.springHom.image_subset <| Set.mem_image_of_mem (comap H.springHom.hom') hp) ∘
+      (Set.range hA.springLike.spring.f).codRestrict hA.springLike.spring.f
+        (fun x => Set.mem_range_self x) := by
+    refine (Equiv.eq_symm_comp ..).2 ?_
+    · ext x b
+      have : hB.springLike.spring.f (H.f x) =
+          comap (H.h.codRestrict A H.forall_mem) (hA.springLike.spring.f x) :=
+        Function.comp_apply (f := hB.springLike.spring.f) ▸
+          Function.comp_apply (f := comap (H.h.codRestrict A H.forall_mem)) ▸
+            congr_fun H.comap_comp_springLike_spring_f.symm x
+      exact hB.springLike.spring.isEmbedding.toHomeomorph_apply_coe (H.f x) ▸
+        Function.comp_apply ▸ Set.MapsTo.val_restrict_apply .. ▸ Set.val_codRestrict_apply .. ▸
+        this ▸ Ideal.ext_iff.1 rfl b
+  exact this ▸ (Homeomorph.continuous_symm hB.springLike.spring.isEmbedding.toHomeomorph).comp
+    ((ContinuousOn.mapsToRestrict (continuous_comap (H.h.codRestrict A
+      H.forall_mem)).continuousOn _).comp
+      (hA.springLike.spring.isEmbedding.continuous.codRestrict _))
+
+end Hom
+
 end SpringLike'
 
 lemma SpringCat.springLike_spring_f (𝔸 : SpringCat) :
@@ -339,6 +418,28 @@ lemma SpringCat.springLike_matchingIdeal {𝔸 : SpringCat} (x : 𝔸.X) :
 lemma SpringCat.springLike_spring_cancel (𝔸 : SpringCat) :
     𝔸.springLike.spring = 𝔸 :=
   SpringCat.ext rfl (by rfl) rfl (by rfl) (heq_eq_eq .. ▸ springLike_spring_f _)
+
+noncomputable def SpringCat.Hom.springLike'Hom {𝔸 𝔹 : SpringCat}
+    (H : 𝔸.Hom 𝔹) : 𝔸.springLike'.Hom 𝔹.springLike' where
+  f := fun x => (H.image_subset ⟨𝔸.f x, Set.mem_range_self x, rfl⟩).choose
+  h := 𝔸.inclusionRingHom.comp
+    (H.hom'.comp (RingEquiv.ofBijective 𝔹.inclusionRingHom.rangeRestrict
+      ⟨injective_codRestrict.2 𝔹.inclusionRingHom_injective,
+        𝔹.inclusionRingHom.rangeRestrict_surjective⟩).symm.toRingHom)
+  forall_mem := fun b => by
+    simp only [coe_comp, Function.comp_apply, mem_range, exists_apply_eq_apply]
+  forall_eq_iff_eq := fun b x => by
+    obtain ⟨a, hab⟩ := b.2
+    have : a = (RingEquiv.ofBijective 𝔹.inclusionRingHom.rangeRestrict
+        ⟨injective_codRestrict.2 (inclusionRingHom_injective 𝔹),
+          rangeRestrict_surjective 𝔹.inclusionRingHom⟩).symm.toRingHom b :=
+      (RingEquiv.eq_symm_apply _).2 (SetLike.coe_eq_coe.mp hab)
+    exact RingHom.comp_apply _ _ b ▸ (RingHom.comp_apply _ _ b).symm ▸ this ▸ hab ▸
+      (𝔸.springLike.mem_matchingIdeal_iff_eq_zero x (H.hom' a)).symm.trans
+        ((𝔹.springLike.mem_matchingIdeal_iff_eq_zero _ a).symm.trans
+          (𝔹.springLike_matchingIdeal _ ▸ 𝔸.springLike_matchingIdeal x ▸
+            (H.image_subset ⟨𝔸.f x, Set.mem_range_self x, rfl⟩).choose_spec.symm ▸
+              Eq.to_iff rfl)).symm
 
 lemma PrimeSpectrum.zeroLocus_singleton {R : Type*} [CommSemiring R] (r : R) :
     zeroLocus {r} = { p | r ∈ p.asIdeal } := by
@@ -511,6 +612,38 @@ lemma mapRingHomToPiFractionRing {X : Type*} [TopologicalSpace X]
       exact hA.forall_isOpen a ha
     · exact ⟨Pi.ringHomToPiFractionRing i a, Subring.mem_map.2 ⟨a, ha, rfl⟩, has ▸ Set.ext
         fun x => (Pi.ringHomToPiFractionRing_apply_ne_zero_iff_of_forall_isDomain a x).symm⟩
+
+noncomputable def Hom.mapRingHomToPiFractionRing {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
+    [(x : X) → CommRing (i x)] [(x : X) → IsDomain (i x)]
+    [(y : Y) → CommRing (j y)] [(y : Y) → IsDomain (j y)]
+    {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)}
+    {hA : SpringLike' A} {hB : SpringLike' B} (H : hA.Hom hB) :
+    hA.mapRingHomToPiFractionRing.Hom hB.mapRingHomToPiFractionRing where
+  f := H.f
+  h := ((Pi.ringHomToPiFractionRing i).comp H.h).comp
+    (B.equivMapOfInjective (Pi.ringHomToPiFractionRing j)
+      (Pi.ringHomToPiFractionRing_injective_of_forall_isDomain _)).symm.toRingHom
+  forall_mem b := by
+    simp only [coe_comp]
+    obtain ⟨a, haB, hab⟩ := b.2
+    refine ⟨H.h ⟨a, haB⟩, H.forall_mem ⟨a, haB⟩, ?_⟩
+    congr 2
+    have : b = ⟨Pi.ringHomToPiFractionRing j a, ⟨a, haB, rfl⟩⟩ := SetLike.coe_eq_coe.mp hab.symm
+    exact this ▸ (RingEquiv.eq_symm_apply _).2 rfl
+  forall_eq_iff_eq b x := by
+    obtain ⟨a, haB, hab⟩ := b.2
+    have h1 : b = ⟨Pi.ringHomToPiFractionRing j a, ⟨a, haB, rfl⟩⟩ := SetLike.coe_eq_coe.mp hab.symm
+    have h2 : H.h ((B.equivMapOfInjective (Pi.ringHomToPiFractionRing j)
+        (Pi.ringHomToPiFractionRing_injective_of_forall_isDomain j)).symm
+          ⟨(Pi.ringHomToPiFractionRing j) a, a, haB, rfl⟩) = H.h ⟨a, haB⟩ :=
+      congrArg _ <| (B.equivMapOfInjective (Pi.ringHomToPiFractionRing j)
+        (Pi.ringHomToPiFractionRing_injective_of_forall_isDomain j)).symm_apply_eq.2 rfl
+    simp only [RingEquiv.toRingHom_eq_coe, coe_comp, coe_coe, Function.comp_apply, h1, h2]
+    exact (map_eq_zero_iff _ (IsFractionRing.injective (i x) (FractionRing (i x)))
+      (x := H.h ⟨a, haB⟩ x)).trans ((map_eq_zero_iff _ (IsFractionRing.injective (j (H.f x))
+        (FractionRing (j (H.f x)))) (x := a (H.f x))).trans
+          (H.forall_eq_iff_eq ⟨a, haB⟩ x).symm).symm
 
 lemma closureUnion {X : Type*} [TopologicalSpace X]
     {i : X → Type*} [(x : X) → CommRing (i x)] [(x : X) → IsDomain (i x)]
