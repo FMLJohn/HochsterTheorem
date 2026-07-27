@@ -98,7 +98,7 @@ end SpectralSpace
 This is the extension of Hochster's Theorem: every spectral map between two spectral spaces is
 essentially the comap of a ring homomorphism.
 -/
-theorem IsSpectralMap.exist_comap_comp_homeomorph_eq_comp
+theorem IsSpectralMap.exist_comap_comp_eq_comp
     {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
     [SpectralSpace X] [SpectralSpace Y] {f : X → Y} (hf : IsSpectralMap f) :
     ∃ S T : Type u, ∃ _ : CommRing S, ∃ _ : CommRing T, ∃ h : S →+* T,
