@@ -5,14 +5,6 @@ open Classical TopologicalSpace.IsTopologicalBasis TopologicalSpace Topology
 
 section BasicsOfConstructibleTop
 
-/--
-Let `X` be a topological space and suppose `S : Set (Set X)`, `TopologicalSpace.isClosedSubbasis S`
-means that the topology on `X` equals `generateFrom { sᶜ | s ∈ S }`.
--/
-def TopologicalSpace.isClosedSubbasis
-    {X : Type*} [T : TopologicalSpace X] (S : Set (Set X)) :=
-  T = generateFrom (compl '' S)
-
 lemma TopologicalSpace.subbasis_iff_isTopologicalBasis_sInter
     {X : Type*} [T : TopologicalSpace X] (S : Set (Set X)) :
     T = generateFrom S ↔
@@ -25,9 +17,9 @@ lemma TopologicalSpace.subbasis_iff_isTopologicalBasis_sInter
       hFs ▸ @Set.Finite.isOpen_sInter _ (generateFrom S) _ hF fun t htF =>
         isOpen_generateFrom_of_mem (hFS htF)
 
-lemma TopologicalSpace.isClosedSubbasis_iff_isTopologicalBasis_sInter_compl
+lemma TopologicalSpace.closedSubbasis_iff_isTopologicalBasis_sInter_compl
     {X : Type*} [T : TopologicalSpace X] (S : Set (Set X)) :
-    isClosedSubbasis S ↔
+    T = generateFrom (compl '' S) ↔
     IsTopologicalBasis ((fun F => ⋂₀ F) '' { F : Set (Set X) | F.Finite ∧ F ⊆ compl '' S }) :=
   subbasis_iff_isTopologicalBasis_sInter (compl '' S)
 
@@ -126,10 +118,10 @@ lemma instTopologicalSpace_eq_generateFrom_isOpen_isCompact_union_compl_image
       compl '' { s | IsOpen s ∧ IsCompact s }) :=
   generateFrom_isConstructible_eq_generateFrom_union_compl_image X
 
-lemma isClosedSubbasis_isClosed_union_isOpen_isCompact (X : Type*)
+lemma closedSubbasis_isClosed_union_isOpen_isCompact (X : Type*)
     [TopologicalSpace X] [CompactSpace X] [QuasiSeparatedSpace X] [PrespectralSpace X] :
-    isClosedSubbasis (X := ConstructibleTop X)
-      ({ s : Set X | IsClosed s } ∪ { s : Set X | IsOpen s ∧ IsCompact s }) := by
+    instTopologicalSpace X = generateFrom
+      (compl '' ({ s : Set X | IsClosed s } ∪ { s : Set X | IsOpen s ∧ IsCompact s })) := by
   change _ = generateFrom _
   have h1 : compl '' { s : Set X | IsClosed s } = { s | IsOpen s } := by
     ext s

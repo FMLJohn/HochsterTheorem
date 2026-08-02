@@ -1,7 +1,5 @@
 import HochsterCopy.Section5
 
-import Mathlib.Algebra.MvPolynomial.Basic
-
 open CategoryTheory Finset Function IsFractionRing MvPolynomial Subring OreLocalization
   TopologicalSpace Valuation
 
@@ -56,75 +54,6 @@ end SWICat
 
 namespace Subring
 
-theorem exists_mvPolynomial_of_mem_closure' {R : Type*} [CommRing R]
-    {A : Subring R} {S : Set R} {r : R} (hr : r ∈ closure (A.carrier ∪ S)) :
-    ∃ p : MvPolynomial S A, (p.map A.subtype).eval (fun s : S => s.1) = r := by
-  refine closure_induction (fun r hr => ?_) ⟨0, rfl⟩ ?_ (fun r s _ _ ⟨p, hpr⟩ ⟨q, hqs⟩ => ?_)
-    (fun r _ ⟨p, hpr⟩ => ?_) (fun r s _ _ ⟨p, hpr⟩ ⟨q, hqs⟩ => ?_) hr
-  · refine hr.elim (fun hr => ?_) (fun hr => ?_)
-    · exact ⟨C ⟨r, hr⟩, map_C A.subtype _ ▸ A.subtype_apply _ ▸ eval_C r⟩
-    · exact ⟨X ⟨r, hr⟩, map_X A.subtype _ ▸ eval_X (f := fun s : S => s.1) _ ▸ rfl⟩
-  · exact ⟨1, map_one (MvPolynomial.map A.subtype) ▸ map_one _⟩
-  · exact ⟨p + q, map_add (MvPolynomial.map A.subtype) p q ▸ (p.map A.subtype).eval_add ▸
-      hpr ▸ hqs ▸ rfl⟩
-  · exact ⟨-p, map_neg (MvPolynomial.map A.subtype) p ▸ (p.map A.subtype).eval_neg .. ▸ hpr ▸ rfl⟩
-  · exact ⟨p * q, map_mul (MvPolynomial.map A.subtype) p q ▸ (p.map A.subtype).eval_mul ▸
-      hpr ▸ hqs ▸ rfl⟩
-
-theorem exists_mvPolynomial_of_mem_closure {R : Type*} [CommRing R]
-    {A : Subring R} {S : Set R} {r : R} (hr : r ∈ closure (A.carrier ∪ S)) :
-    ∃ p : MvPolynomial S R, p.eval (fun s : S => s.1) = r ∧
-      ∀ m : S →₀ ℕ, p.coeff m ∈ A := by
-  obtain ⟨p, hp⟩ := exists_mvPolynomial_of_mem_closure' hr
-  exact ⟨p.map A.subtype, hp, fun m => p.coeff_map A.subtype m ▸ A.subtype_apply _ ▸
-    SetLike.coe_mem (coeff m p)⟩
-
-/--
-`Subring.repMvPoly hr = (Subring.exists_mvPolynomial_of_mem_closure hr).choose`.
--/
-noncomputable def repMvPoly {R : Type*} [CommRing R] {A : Subring R}
-    {S : Set R} {r : R} (hr : r ∈ closure (A.carrier ∪ S)) :=
-  (exists_mvPolynomial_of_mem_closure hr).choose
-
-lemma repMvPoly_eval_eq {R : Type*} [CommRing R] {A : Subring R}
-    {S : Set R} {r : R} (hr : r ∈ closure (A.carrier ∪ S)) :
-    (repMvPoly hr).eval (fun s : S => s.1) = r :=
-  (exists_mvPolynomial_of_mem_closure hr).choose_spec.1
-
-lemma coeff_repMvPoly_mem {R : Type*} [CommRing R] {A : Subring R}
-    {S : Set R} {r : R} (hr : r ∈ closure (A.carrier ∪ S)) (m : S →₀ ℕ) :
-    (repMvPoly hr).coeff m ∈ A :=
-  (exists_mvPolynomial_of_mem_closure hr).choose_spec.2 m
-
-lemma exists_mvPolynomial_of_le_range_of_mem_closure {A R : Type*}
-    [CommRing A] [CommRing R] {r : R} {S : Set R} {B : Subring R}
-    {h : A →+* R} (hBh : B ≤ h.range) (hBSr : r ∈ closure (B.carrier ∪ S)) :
-    ∃ p : MvPolynomial S A, (p.map h).eval (Subtype.val) = r := by
-  refine closure_induction (fun r hr => ?_) ⟨0, rfl⟩ ?_ (fun r s _ _ ⟨p, hpr⟩ ⟨q, hqs⟩ => ?_)
-    (fun r _ ⟨p, hpr⟩ => ?_) (fun r s _ _ ⟨p, hpr⟩ ⟨q, hqs⟩ => ?_) hBSr
-  · refine hr.elim (fun hBr => ?_) (fun hrS => ?_)
-    · obtain ⟨a, har⟩ := hBh hBr
-      exact ⟨C a, har ▸ (map_C h a).symm ▸ eval_C (h a)⟩
-    · exact ⟨X ⟨r, hrS⟩, map_X h _ ▸ eval_X _⟩
-  · exact ⟨1, map_one (MvPolynomial.map h) ▸ map_one _⟩
-  · exact ⟨p + q, (MvPolynomial.map h).map_add p q ▸ eval_add (R := R) ▸ hqs ▸ hpr ▸ rfl⟩
-  · exact ⟨-p, (MvPolynomial.map h).map_neg p ▸ eval_neg (R := R) .. ▸ hpr ▸ rfl⟩
-  · exact ⟨p * q, (MvPolynomial.map h).map_mul p q ▸ eval_mul (R := R) ▸ hqs ▸ hpr ▸ rfl⟩
-
-/--
-`Subring.repMvPoly' hBh hBSr := (exists_mvPolynomial_of_le_range_of_mem_closure hBh hBSr).choose`.
--/
-noncomputable def repMvPoly' {A R : Type*} [CommRing A] [CommRing R]
-    {r : R} {S : Set R} {B : Subring R} {h : A →+* R} (hBh : B ≤ h.range)
-    (hBSr : r ∈ closure (B.carrier ∪ S)) :=
-  (exists_mvPolynomial_of_le_range_of_mem_closure hBh hBSr).choose
-
-lemma map_repMvPoly'_eval_eq {A R : Type*} [CommRing A] [CommRing R]
-    {r : R} {S : Set R} {B : Subring R} {h : A →+* R} (hBh : B ≤ h.range)
-    (hBSr : r ∈ closure (B.carrier ∪ S)) :
-    ((repMvPoly' hBh hBSr).map h).eval (fun s : S => s.1) = r :=
-  (exists_mvPolynomial_of_le_range_of_mem_closure hBh hBSr).choose_spec
-
 lemma exists_mvPolynomial_of_le_range_of_subset_range_of_mem_closure
     {A R σ : Type*} [CommRing A] [CommRing R] {r : R} {S : Set R} {B : Subring R}
     {h : A →+* R} (hBh : B ≤ h.range) {f : σ → R} (hSf : S ⊆ Set.range f)
@@ -143,19 +72,19 @@ lemma exists_mvPolynomial_of_le_range_of_subset_range_of_mem_closure
   · exact ⟨p * q, (MvPolynomial.map h).map_mul p q ▸ eval_mul (R := R) ▸ hqs ▸ hpr ▸ rfl⟩
 
 /--
-`Subring.repMvPoly'' hBh hSf hBSr` is defined as
+`Subring.repMvPoly hBh hSf hBSr` is defined as
 `(exists_mvPolynomial_of_le_range_of_subset_range_of_mem_closure hBh hSf hBSr).choose`.
 -/
-noncomputable def repMvPoly''
+noncomputable def repMvPoly
     {A R σ : Type*} [CommRing A] [CommRing R] {r : R} {S : Set R} {B : Subring R}
     {h : A →+* R} (hBh : B ≤ h.range) {f : σ → R} (hSf : S ⊆ Set.range f)
     (hBSr : r ∈ closure (B.carrier ∪ S)) :=
   (exists_mvPolynomial_of_le_range_of_subset_range_of_mem_closure hBh hSf hBSr).choose
 
-lemma map_repMvPoly''_eval_eq {A R σ : Type*} [CommRing A] [CommRing R] {r : R} {S : Set R}
+lemma map_repMvPoly_eval_eq {A R σ : Type*} [CommRing A] [CommRing R] {r : R} {S : Set R}
     {B : Subring R} {h : A →+* R} (hBh : B ≤ h.range) {f : σ → R} (hSf : S ⊆ Set.range f)
     (hBSr : r ∈ closure (B.carrier ∪ S)) :
-    ((repMvPoly'' hBh hSf hBSr).map h).eval (fun s => f s) = r :=
+    ((repMvPoly hBh hSf hBSr).map h).eval (fun s => f s) = r :=
   (exists_mvPolynomial_of_le_range_of_subset_range_of_mem_closure hBh hSf hBSr).choose_spec
 
 end Subring
@@ -221,19 +150,7 @@ lemma prod_T_zeroSet_eq_biUnion (k : Type*) [Field k]
   apply compl_injective
   simpa only [Set.compl_iUnion, compl_compl] using prod_T_support_eq_biInter k s f
 
--- lemma eval_map_ringHom_apply_eq_eval_map_C_apply {k : Type*} [Field k]
---     {I : SWICat} (x : I.X) (p : MvPolynomial { T k e | e : I.E } k) :
---     (p.map (Pi.ringHom fun _ => C)).eval (fun s => s.1) x =
---     (p.map C).eval fun s => s.1 x := by
---   refine @p.induction_on k _ _ (fun p => (p.map (Pi.ringHom fun x => C)).eval _ x =
---     (p.map C).eval _) (fun i => ?_) (fun p q => ?_) (fun p T => ?_)
---   · simp only [map_C, eval_C, Pi.ringHom_apply]
---   · simp only [map_add]
---     exact fun hp hq => hp ▸ hq ▸ rfl
---   · simp only [map_mul, map_X, eval_X]
---     exact fun hp => hp ▸ rfl
-
-lemma eval_map_ringHom_apply_eq_eval_map_C_apply' {k : Type*} [Field k]
+lemma eval_map_ringHom_apply_eq_eval_map_C_apply {k : Type*} [Field k]
     {I : SWICat} (x : I.X) (p : MvPolynomial I.E k) :
     (p.map (Pi.ringHom fun _ => C)).eval (T k) x = (p.map C).eval fun e => T k e x := by
   refine @p.induction_on k _ _ (fun p => (p.map (Pi.ringHom fun x => C)).eval _ x =
@@ -453,23 +370,6 @@ lemma isCompact_evalMapApplyPoly_support {k : Type*} [Field k]
   evalMapApplyPoly_support_eq_biUnion_biInter p ▸ p.support.isCompact_biUnion fun m _ =>
     (m.support.biInter_mem_of_finiteInter (finiteInter_isOpen_and_isCompact I.X)
       (fun _ ⟨e, hes⟩ => hes ▸ ⟨I.forall_isOpen e, I.forall_isCompact e⟩)).2
-
--- example {k : Type*} [Field k] {i : k} (hi : i ≠ 0) {I : SWICat} (x : I.X)
---     {m : { T k e | e : I.E } →₀ ℕ} {p : MvPolynomial { T k e | e : I.E } k}
---     (hmp : m ∉ p.support) :
---     ((monomial m i + p).map (Pi.ringHom fun x => C)).eval (fun s => s.1) x = 0 ↔
---       (monomial m ((Pi.ringHom fun x => C) i)).eval (fun s => s.1) x = 0 ∧
---       (p.map (Pi.ringHom fun x => C)).eval (fun s => s.1) x = 0 := by
---   have : (((monomial m) ((Pi.ringHom fun x => C) i)).eval fun s => s.1) x =
---       (((MvPolynomial.map C) (monomial m i)).eval fun s => s.1 x) :=
---     eval_map_ringHom_apply_eq_eval_map_C_apply x (monomial m i) ▸
---       map_monomial (Pi.ringHom fun x => C) m i ▸ rfl
---   refine eval_map_ringHom_apply_eq_eval_map_C_apply x (monomial m i + p) ▸ this ▸
---     eval_map_ringHom_apply_eq_eval_map_C_apply x p ▸ map_add (MvPolynomial.map C) _ p ▸
---     eval_add (f := fun s : { T k e | e : I.E } => s.1 x) ▸
---     ⟨?_, fun ⟨himx, hpx⟩ => himx.symm ▸ hpx.symm ▸ zero_add 0⟩
---   · refine (p.map C).eval_eq (fun s => s.1 x) ▸ p.support_map_of_injective (C_injective I.E k) ▸
---       map_monomial C m i ▸ eval_monomial (f := fun s : { T k e | e : I.E } => s.1 x) ▸ sorry
 
 lemma springLike' (k : Type*) [Field k] (I : SWICat) :
     SpringLike' (Subring.closure ((Pi.ringHom fun _ => C).range.carrier ∪
@@ -1097,28 +997,6 @@ lemma Hom.eval_map_eq_of_eval_map_eq {k : Type*} [Field k]
   simpa only [_root_.map_sub] using sub_eq_zero_of_eq hPQ
 
 lemma Hom.mem_support_evalMapApplyPoly_iff_exists_eq {k : Type*} [Field k]
-    {I J : SWICat} (ℋ : I.Hom J) (P : MvPolynomial J.E k) (x : I.X) (m : J.E →₀ ℕ) :
-    m ∈ (J.evalMapApplyPoly (ℋ.f x) P).support ↔
-      ∃ n ∈ (I.evalMapApplyPoly x (P.rename ℋ.r)).support,
-        n.comapDomain ℋ.r ℋ.injective.injOn = m := by
-  classical
-  have h1 := (Set.ext_iff.1 <| I.support_evalMapApplyPoly x (P.rename ℋ.r)) (m.mapDomain ℋ.r)
-  have h2 := (Set.ext_iff.1 <| J.support_evalMapApplyPoly (ℋ.f x) P) m
-  refine h2.trans ⟨fun ⟨hmP, hm⟩ => ⟨m.mapDomain ℋ.r, h1.2 ⟨?_, fun e hem => ?_⟩, ?_⟩,
-    fun ⟨n, hnP, hnm⟩ => ?_⟩
-  · exact P.support_rename_of_injective ℋ.injective ▸ P.support.mem_image.2 ⟨m, hmP, rfl⟩
-  · obtain ⟨d, hdm, hde⟩ := Finset.mem_image.1 <| m.mapDomain_support_of_injOn
-      (Set.injOn_of_injective ℋ.injective) ▸ hem
-    exact hde ▸ (mem_apply_apply_iff_apply_mem_apply ℋ x d).2 (hm d hdm)
-  · exact m.comapDomain_mapDomain ℋ.r ℋ.injective
-  · obtain ⟨hnP, hn⟩ := ((Set.ext_iff.1 <| I.support_evalMapApplyPoly x (P.rename ℋ.r)) n).1 hnP
-    obtain ⟨l, hlP, hln⟩ := Finset.mem_image.1 <| P.support_rename_of_injective ℋ.injective ▸ hnP
-    refine (l.comapDomain_mapDomain ℋ.r ℋ.injective ▸ hln ▸ hnm) ▸ ⟨hlP, fun e hel => ?_⟩
-    exact (ℋ.mem_apply_apply_iff_apply_mem_apply x e).1 <| hn (ℋ.r e) <|
-      hln ▸ l.mapDomain_support_of_injOn (Set.injOn_of_injective ℋ.injective) ▸
-      l.support.mem_image.2 ⟨e, hel, rfl⟩
-
-lemma Hom.mem_support_evalMapApplyPoly_iff_exists_eq' {k : Type*} [Field k]
     {I J : SWICat} (ℋ : I.Hom J) (P : MvPolynomial J.E k) (x : I.X) (m : I.E →₀ ℕ) :
     m ∈ (I.evalMapApplyPoly x (P.rename ℋ.r)).support ↔
       ∃ n ∈ (J.evalMapApplyPoly (ℋ.f x) P).support, n.mapDomain ℋ.r = m := by
@@ -1186,13 +1064,13 @@ lemma Hom.valuationFun_apply_evalMapApplyPoly_eq {k : Type*} [Field k]
     apply le_antisymm
     · refine Finset.max'_le _ _ _ fun q hq => ?_
       obtain ⟨m, hmP, hmq⟩ := Finset.mem_image.1 hq
-      obtain ⟨n, hnP, hnm⟩ := (ℋ.mem_support_evalMapApplyPoly_iff_exists_eq' P p.z.1 m).1 hmP
+      obtain ⟨n, hnP, hnm⟩ := (ℋ.mem_support_evalMapApplyPoly_iff_exists_eq P p.z.1 m).1 hmP
       exact hmq ▸ hnm ▸ Finset.le_max' _ _
         (Finset.mem_image.2 ⟨n, hnP, ℋ.prod_ite_eq_prod_ite p.z.2 n⟩)
     · refine Finset.max'_le _ _ _ fun q hq => ?_
       obtain ⟨m, hmP, hmq⟩ := Finset.mem_image.1 hq
       exact hmq ▸ Finset.le_max' _ _ (Finset.mem_image.2 ⟨m.mapDomain ℋ.r,
-        (ℋ.mem_support_evalMapApplyPoly_iff_exists_eq' P p.z.1 (m.mapDomain ℋ.r)).2
+        (ℋ.mem_support_evalMapApplyPoly_iff_exists_eq P p.z.1 (m.mapDomain ℋ.r)).2
           ⟨m, hmP, rfl⟩, (ℋ.prod_ite_eq_prod_ite p.z.2 m).symm⟩)
   · have := (evalMapApplyPoly (ℋ.f p.z.1) P).support_nonempty.not_left.2
       ((ℋ.evalMapApplyPoly_eq_zero_iff_evalMapApplyPoly_eq_zero P p.z.1).2
@@ -1203,28 +1081,28 @@ noncomputable def Hom.closureUnionRingHom (k : Type*) [Field k] {I J : SWICat} (
     Subring.closure ((Pi.ringHom fun _ => C).range.carrier ∪ { T k e | e : J.E }) →+*
       I.X → MvPolynomial I.E k where
   toFun := fun a =>
-    (((repMvPoly'' (le_refl _) (Set.Subset.refl _) a.2).rename ℋ.r).map
+    (((repMvPoly (le_refl _) (Set.Subset.refl _) a.2).rename ℋ.r).map
       (Pi.ringHom fun x => C)).eval (fun e => T k e)
   map_one' := by
-    have : ((repMvPoly'' (le_refl _) (Set.Subset.refl _)
+    have : ((repMvPoly (le_refl _) (Set.Subset.refl _)
         (closure ((Pi.ringHom fun _ => C).range.carrier ∪ { T k e | e : J.E })).one_mem).map
           (Pi.ringHom fun _ => C)).eval (fun e => T k e) =
         ((@C k J.E _ 1).map (Pi.ringHom fun _ => C)).eval (fun e => T k e) := by
-      simp only [map_repMvPoly''_eval_eq, map_one]
+      simp only [map_repMvPoly_eval_eq, map_one]
     simp only [ℋ.eval_map_eq_of_eval_map_eq this, map_one]
   map_mul' a b := by
     simp only [← (MvPolynomial.map (Pi.ringHom fun _ => C)).map_mul, ← map_mul]
     apply ℋ.eval_map_eq_of_eval_map_eq
-    simp only [map_repMvPoly''_eval_eq, map_mul]
+    simp only [map_repMvPoly_eval_eq, map_mul]
     have := (closure ((Pi.ringHom fun _ => C).range.carrier ∪ { T k e | e : J.E })).coe_mul
     exact this a b
   map_zero' := by
     apply ℋ.eval_map_eq_zero_of_eval_map_eq_zero
-    simp only [map_repMvPoly''_eval_eq, Subring.coe_zero]
+    simp only [map_repMvPoly_eval_eq, Subring.coe_zero]
   map_add' a b := by
     simp only [← (MvPolynomial.map (Pi.ringHom fun _ => C)).map_add, ← map_add]
     apply ℋ.eval_map_eq_of_eval_map_eq
-    simp only [map_repMvPoly''_eval_eq, map_add]
+    simp only [map_repMvPoly_eval_eq, map_add]
     have := (closure ((Pi.ringHom fun _ => C).range.carrier ∪ { T k e | e : J.E })).coe_add
     exact this a b
 
@@ -1235,7 +1113,7 @@ noncomputable def Hom.closureUnion (k : Type*) [Field k] {I J : SWICat} (ℋ : I
   forall_mem a := by
     refine (closure ((Pi.ringHom fun _ => C).range.carrier ∪ { T k e | e : I.E })).sum_mem
       (f := fun m => coeff m ((MvPolynomial.map (Pi.ringHom fun x => C))
-        ((rename ℋ.r) (repMvPoly'' (le_refl _) (Set.Subset.refl _) a.2))) *
+        ((rename ℋ.r) (repMvPoly (le_refl _) (Set.Subset.refl _) a.2))) *
           ∏ e ∈ m.support, T k e ^ m e) fun m _ => Subring.mul_mem _ ?_ ?_
     · refine Subring.mem_closure_of_mem <| Set.mem_union_left _ ?_
       simp only [Subsemiring.coe_carrier_toSubmonoid, coe_toSubsemiring, RingHom.coe_range,
@@ -1243,9 +1121,9 @@ noncomputable def Hom.closureUnion (k : Type*) [Field k] {I J : SWICat} (ℋ : I
     · refine Subring.prod_mem _ fun e _ =>
         Subring.pow_mem _ (mem_closure_of_mem <| Set.mem_union_right _ ?_) (m e)
       exact ⟨e, rfl⟩
-  forall_eq_iff_eq a x := congrFun (map_repMvPoly''_eval_eq (le_refl _) (Set.Subset.refl _) a.2)
+  forall_eq_iff_eq a x := congrFun (map_repMvPoly_eval_eq (le_refl _) (Set.Subset.refl _) a.2)
     (ℋ.f x) ▸ (ℋ.evalMapApplyPoly_eq_zero_iff_evalMapApplyPoly_eq_zero
-      (repMvPoly'' (le_refl _) (Set.Subset.refl _) a.2) x).symm
+      (repMvPoly (le_refl _) (Set.Subset.refl _) a.2) x).symm
 
 lemma Hom.closureUnionIsIndHom (k : Type*) [Field k] {I J : SWICat} (ℋ : I.Hom J) :
     (ℋ.closureUnion k).mapRingHomToPiFractionRing.isIndHom (I.v k) (J.v k) := by
@@ -1260,7 +1138,7 @@ lemma Hom.closureUnionIsIndHom (k : Type*) [Field k] {I J : SWICat} (ℋ : I.Hom
             fun _ => MvPolynomial J.E k)).symm.toRingHom a = ⟨b, hb⟩ :=
     (RingEquiv.symm_apply_eq _).2 (SetLike.coe_eq_coe.mp hba).symm
   exact this ▸ (ℋ.valuationFun_apply_evalMapApplyPoly_eq
-    (repMvPoly'' (le_refl _) (Set.Subset.refl _) hb) p).trans
-      (congrFun (map_repMvPoly''_eval_eq (le_refl _) (Set.Subset.refl _) hb) (ℋ.f p.z.1) ▸ rfl)
+    (repMvPoly (le_refl _) (Set.Subset.refl _) hb) p).trans
+      (congrFun (map_repMvPoly_eval_eq (le_refl _) (Set.Subset.refl _) hb) (ℋ.f p.z.1) ▸ rfl)
 
 end SWICat

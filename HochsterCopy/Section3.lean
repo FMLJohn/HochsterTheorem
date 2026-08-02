@@ -355,17 +355,6 @@ lemma comap_comp_homeomorph_of_isAffine {X Y : Type*} [TopologicalSpace X] [Topo
     comap (H.h.codRestrict A H.forall_mem) ∘ hhA.homeomorph = hhB.homeomorph ∘ H.f :=
   H.comap_comp_springLike_spring_f
 
-lemma exist_comap_comp_homeomorph_of_isAffine {X Y : Type u}
-    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type u} {j : Y → Type u}
-    [(x : X) → CommRing (i x)] [(y : Y) → CommRing (j y)] [(x : X) → IsDomain (i x)]
-    [(y : Y) → IsDomain (j y)] {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)}
-    {hA : SpringLike' A} {hB : SpringLike' B} (hhA : hA.springLike.spring.isAffine)
-    (hhB : hB.springLike.spring.isAffine) (H : hA.Hom hB) :
-    ∃ S T : Type u, ∃ _ : CommRing S, ∃ _ : CommRing T, ∃ h : S →+* T,
-      ∃ h₁ : X ≃ₜ PrimeSpectrum T, ∃ h₂ : Y ≃ₜ PrimeSpectrum S, comap h ∘ h₁ = h₂ ∘ H.f :=
-  ⟨B, A, inferInstance, inferInstance, H.h.codRestrict A H.forall_mem, hhA.homeomorph,
-    hhB.homeomorph, H.comap_comp_springLike_spring_f⟩
-
 def springHom {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     {i : X → Type*} {j : Y → Type*} [(x : X) → CommRing (i x)] [(y : Y) → CommRing (j y)]
     [(x : X) → IsDomain (i x)] [(y : Y) → IsDomain (j y)] {A : Subring (Π x : X, i x)}

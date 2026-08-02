@@ -90,29 +90,6 @@ def SpringLike'.Hom.isIndHom {X Y : Type*} [TopologicalSpace X] [TopologicalSpac
   ∀ b : B, ∀ p : σ(X), H.h b p.z.1 ≠ 0 →
     v p (H.h b p.z.1) = w (p.induced H.continuous) (b.1 (H.f p.z.1))
 
-theorem Valuation.IsRankOneDiscrete.apply_le_generator_of_apply_lt_one
-    {Γ : Type*} [LinearOrderedCommGroupWithZero Γ] {A : Type*} [Ring A]
-    {v : Valuation A Γ} [hv : v.IsRankOneDiscrete] {a : A} (hva : v a < 1) :
-    v a ≤ hv.generator := by
-  by_cases hva0 : v a = 0
-  · exact hva0 ▸ zero_le'
-  · let va : Γˣ := ⟨v a, (v a)⁻¹, mul_inv_cancel₀ hva0, inv_mul_cancel₀ hva0⟩
-    obtain ⟨n, hvn⟩ : va ∈ Subgroup.zpowers hv.generator :=
-      hv.exists_generator_lt_one.choose_spec.1 ▸ MonoidWithZeroHom.mem_valueGroup v ⟨a, rfl⟩
-    have : va ≤ hv.generator := by
-      by_cases hn : 1 ≤ n
-      · exact hvn ▸ (Units.val_le_val.1 <| hv.generator.val_zpow_eq_zpow_val 1 ▸
-          hv.generator.val_zpow_eq_zpow_val n ▸
-          (zpow_le_zpow_iff_right_of_lt_one₀ hv.generator.zero_lt hv.generator_lt_one).2 hn).trans
-          ((pow_one hv.generator).symm ▸ le_refl hv.generator)
-      · have : 1 ≤ va :=
-          hvn ▸ (Units.val_le_val.1 <| Units.val_one (α := Γ) ▸
-            hv.generator.val_zpow_eq_zpow_val n ▸
-            (one_le_zpow_iff_right_of_lt_one₀ hv.generator.zero_lt hv.generator_lt_one).2
-              (not_lt.mp hn))
-        exact (not_le_of_gt hva this).elim
-    exact this
-
 namespace SpringLike'.isIndex
 
 lemma map_apply_le_of_apply_ne_zero_of_map_apply_ne_one {X : Type*} [TopologicalSpace X]
@@ -187,14 +164,6 @@ theorem exists_polynomial_of_mem_closure {R : Type*} [CommRing R] {A : Subring R
   · exact ⟨-p, hpy ▸ eval_neg p x, fun n => coeff_neg p n ▸ A.neg_mem (hp n)⟩
   · exact ⟨p1 * p2, eval_mul (R := R) ▸ hpy1 ▸ hpy2 ▸ rfl, fun n =>
       coeff_mul p1 p2 n ▸ A.sum_mem fun c hc => A.mul_mem (hp1 c.1) (hp2 c.2)⟩
-
-theorem exists_polynomial_of_mem_closure₁ {R : Type*} [CommRing R] {s : Set R} {x y : R}
-    (hy : y ∈ closure (s.insert x)) :
-    ∃ p : Polynomial R, p.eval x = y ∧ ∀ n : ℕ, p.coeff n ∈ closure s := by
-  have : closure (s.insert x) = closure ((closure s).carrier.insert x) := by
-    rw [Set.insert, Set.insert]
-    exact closure_union {x} s ▸ closure_union {x} (closure s) ▸ (closure_eq (closure s)).symm ▸ rfl
-  exact exists_polynomial_of_mem_closure (this ▸ hy)
 
 /--
 `Subring.repPoly hy = (Subring.exists_polynomial_of_mem_closure hy).choose`.
@@ -1118,32 +1087,12 @@ lemma indExtForVIsIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
 
 end SpringLike'.isIndex
 
-namespace IndExtForV
-
-lemma subset_of_le {X : Type*} [TopologicalSpace X] {i : X → Type*}
+lemma IndExtForV.subset_of_le {X : Type*} [TopologicalSpace X] {i : X → Type*}
     [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) NNRat)
     (A : Subring (Π x : X, i x)) {m n : ℕ} (hmn : m ≤ n) :
     (IndExtForV v A m).carrier ⊆ (IndExtForV v A n).carrier :=
   Nat.le_induction (subset_of_eq rfl) (fun _ _ hAmnv =>
     hAmnv.trans <| subset_closure.trans <| closure_mono Set.subset_union_left) n hmn
-
-lemma mono_of_isIndex_of_isIndex {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) NNRat)
-    {A B : Subring (Π x : X, i x)} {hA : SpringLike' A} {hB : SpringLike' B}
-    (hAB : A.carrier ⊆ B.carrier) (hAv : hA.isIndex v) (hBv : hB.isIndex v) (n : ℕ) :
-    (IndExtForV v A n).carrier ⊆ (IndExtForV v B n).carrier := by
-  induction n with
-  | zero => exact hAB
-  | succ n hn =>
-      refine closure_mono <| Set.union_subset_union hn ?_
-      · intro c ⟨a, b, hcab, hAanv, hAbnv, hXba, hAabcnv⟩
-        refine ⟨a, b, hcab, hn hAanv, hn hAbnv, hXba, ?_⟩
-        · obtain ⟨hAn, hAnv⟩ := hAv.exists_springLike'_indExtForV_isIndex n
-          obtain ⟨hBn, hBnv⟩ := hBv.exists_springLike'_indExtForV_isIndex n
-          exact hcab ▸ (hAnv.exists_isIndex_iff_exists_isIndex_of_subset hn hBnv hAanv hAbnv hXba).1
-            <| hcab ▸ hAabcnv
-
-end IndExtForV
 
 /--
 `ISupExtForV v A := iSup fun n => IndExtForV v A n`.
@@ -1152,14 +1101,6 @@ def ISupExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → 
     (v : Π p : σ(X), Valuation (i p.z.1) NNRat) (A : Subring (Π x : X, i x)) :
     Subring (Π x : X, i x) :=
   iSup fun n => IndExtForV v A n
-
-lemma ISupExtForV.eq_iUnion_indExtForV {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) NNRat)
-    (A : Subring (Π x : X, i x)) :
-    (ISupExtForV v A).carrier = ⋃ n, (IndExtForV v A n).carrier :=
-  coe_iSup_of_directed fun m n =>
-    ⟨max m n, IndExtForV.subset_of_le v A (le_max_left m n),
-      IndExtForV.subset_of_le v A (le_max_right m n)⟩
 
 lemma mem_iSupExtForV_iff {X : Type*} [TopologicalSpace X] {i : X → Type*}
     [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) NNRat)
