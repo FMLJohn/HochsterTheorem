@@ -1,17 +1,56 @@
+/-
+Copyright (c) 2025 Anonymous Author. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Anonymous Author
+-/
 import Mathlib.CategoryTheory.Category.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import HochsterTheorem.Section2
+
+/-!
+# Springs, triples coming from springs, and morphisms between them
+
+This file formalises material from Section 3 of Hochster's paper. It defines springs, triples
+coming from springs, and morphisms between them, and proves related results.
+
+## Main declarations
+* `SpringCat`: A spring is a pair `(X, A)` where `A` is a commutative ring whose nilradical is
+  `{0}`, and `X` is a dense patch in `PrimeSpectrum A`.
+* `SpringLike`: A triple coming from a spring, that is, a triple of the form
+  `(X, { A_x | x : X }, A)` where `X` is a spectral space, the `A_x`'s are integral domains indexed
+  by `X`, and `A` is a subring of the product of the `A_x`'s; the triple satisfies certain
+  conditions stated in Hochster's paper so that it is equivalent to the data contained in a spring.
+  In this definition, the ring `A` is represented as a type together with an injective ring
+  homomorphism into the product ring, rather than a subring of the product ring.
+* `SpringLike'`: A variant of `SpringLike` where the ring `A` is represented as a term, that is, a
+  subring of the product ring.
+* `SpringCat.isAffine`: A spring `(X, A)` is affine if `X` is the whole of `PrimeSpectrum A`.
+* `SpringCat.Hom`: A morphism from a spring `(X, A)` to a spring `(Y, B)` is a ring homomorphism
+  `h : B →+* A` such that `Spec(h)(X) ⊆ Y`.
+* `SpringLike'.Hom`: For triples `(X, {A_x}, A)` and `(Y, {B_y}, B)` that come from springs, a
+  morphism from `(X, {A_x}, A)` to `(Y, {B_y}, B)` is a pair `(f, h)`, where `f` is a map from `X`
+  to `Y`, `h` is a ring homomorphism from `B` to `A`, and `z(h(b)) = f⁻¹(z(b))` for any `b ∈ B`.
+* `SpringCat.isAffine_iff_forall_mem_radical_of_subset`: The `SpringCat` version of Theorem 2 in
+  Hochster's paper.
+* `SpringLike.spring_isAffine_iff_forall_mem_radical_of_subset`: The `SpringLike` version of
+  Theorem 2 in Hochster's paper.
+* `SpringLike'.springLike_spring_isAffine_iff_forall_mem_radical_of_subset`: The `SpringLike'`
+  version of Theorem 2 in Hochster's paper.
+* `SpringLike'.mapRingHomToPiFractionRing`: Transforming a triple coming from springs by changing
+  each factor of the product ring into its field of fractions.
+* `SpringLike'.Hom.mapRingHomToPiFractionRing`: A morphism between two triples gives rise to a
+  morphism between the new triples obtained by replacing the integral domains by their fields of
+  fractions.
+-/
 
 open CategoryTheory ConstructibleTop OreLocalization PrimeSpectrum RingHom TopologicalSpace Topology
 
 universe u
 
-/--
-The category of springs. Mathematically, a spring is a pair `(X, A)` where `A` is a commutative
-ring whose nilradical is `{0}`, and `X` is a dense patch in `PrimeSpectrum A`. In this structure,
-we express this idea by declaring that there is an embedding `f : X → PrimeSpectrum A` and that
-`Set.range f` is a dense patch in `PrimeSpectrum A`.
--/
+/-- A spring is a pair `(X, A)` where `A` is a commutative ring whose nilradical is `{0}`, and `X`
+is a dense patch in `PrimeSpectrum A`. In this structure, we express this idea by declaring that
+there is an embedding `f : X → PrimeSpectrum A` and that `Set.range f` is a dense patch in
+`PrimeSpectrum A`. -/
 @[ext]
 structure SpringCat where
   X : Type*
@@ -24,17 +63,13 @@ structure SpringCat where
   range_dense : Dense (Set.range f)
   range_isClosed : IsClosed (X := ConstructibleTop (PrimeSpectrum A)) (Set.range f)
 
-/--
-Given a topological space `X` and a commutative ring `A`, `SpringLike X A` holds if `X` is a
-spectral space and there exist `i : X → Type*` and `h : A →+* Π x : X, i x` such that:
-1. for any `x : X`, `i x` is an integral domain;
-2. `h` is injective;
-3. for any `a : A`, `{ x : X | h a x ≠ 0 }` is open and compact;
-4. `{ { x : X | h a x ≠ 0 } | a : A }` is an open basis for `X`.
-Later we will see that `SpringLike 𝔸.X 𝔸.A` holds for any `𝔸 : SpringCat`, and that for any
-topolgical space `X` and commutative ring `A` with `SpringLike X A` there exists some
-`𝔸 : SpringCat` such that `𝔸.X` and `𝔸.A` are defined as `X` and `A` respectively.
--/
+/-- A triple coming from a spring, that is, a triple of the form `(X, { A_x | x : X }, A)` where
+`X` is a spectral space, the `A_x`'s are integral domains indexed by `X`, and `A` is a subring of
+the product of the `A_x`'s; the triple satisfies certain conditions stated in Hochster's paper so
+that it is equivalent to the data contained in a spring. Here, `A` is represented as a type
+together with an injective ring homomorphism `h` into the product ring `Π x : X, i x`, rather than
+directly as a subring of the product ring. Unlike Hochster's original formulation, we do not
+include the condition `{ h a x | a : A } = ⊤`. -/
 structure SpringLike (X A : Type*) [TopologicalSpace X] [CommRing A] where
   spectralSpace : SpectralSpace X
   i : X → Type*
@@ -47,10 +82,9 @@ structure SpringLike (X A : Type*) [TopologicalSpace X] [CommRing A] where
   forall_isCompact (a : A) : IsCompact { x : X | h a x ≠ 0 }
   isTopologicalBasis : IsTopologicalBasis { { x : X | h a x ≠ 0 } | a : A }
 
-/--
-`SpringLike' A` holds if `X` is spectral, `{ x : X | a x ≠ 0 }` is open and compact for any
-`a ∈ A`, and `{ { x : X | a x ≠ 0 } | a ∈ A }` is an open basis for `X`.
--/
+/-- Another formalisation of triples coming from springs. Here, `A` is represented as a subring of
+the product ring `Π x : X, i x`, which is a term. Unlike Hochster's original formulation, we do not
+include the condition `{ a x | a ∈ A } = ⊤`. -/
 structure SpringLike' {X : Type*} [TopologicalSpace X] {i : X → Type*}
     [(x : X) → CommRing (i x)] [(x : X) → IsDomain (i x)] (A : Subring (Π x : X, i x)) where
   spectralSpace : SpectralSpace X
@@ -63,21 +97,27 @@ namespace SpringCat
 
 attribute [instance] SpringCat.tX SpringCat.commRing SpringCat.isReduced
 
+/-- A spring `(X, A)` is affine if `X` is the whole of `PrimeSpectrum A`. -/
 def isAffine (𝔸 : SpringCat) := Set.range 𝔸.f = ⊤
 
+/-- Given an affine spring `(X, A)`. The homeomorphism `X ≃ₜ PrimeSpectrum A`. -/
 noncomputable def isAffine.homeomorph {𝔸 : SpringCat} (h : 𝔸.isAffine) :
     𝔸.X ≃ₜ PrimeSpectrum 𝔸.A :=
   𝔸.isEmbedding.toHomeomorphOfSurjective (Set.range_eq_univ.mp h)
 
+/-- A morphism from a spring `(X, A)` to a spring `(Y, B)` is a ring homomorphism `h : B →+* A` such
+that `Spec(h)(X) ⊆ Y`. -/
 @[ext]
 structure Hom (𝔸 𝔹 : SpringCat) where
   hom' : 𝔹.A →+* 𝔸.A
   image_subset : PrimeSpectrum.comap hom' '' (Set.range 𝔸.f) ⊆ Set.range 𝔹.f
 
+/-- The identity morphism of a spring. -/
 def Hom.id (𝔸 : SpringCat) : Hom 𝔸 𝔸 where
   hom' := RingHom.id 𝔸.A
   image_subset := by simp [PrimeSpectrum.comap_id]
 
+/-- Composition of spring morphisms. -/
 def Hom.comp {𝔸 𝔹 ℂ : SpringCat} (hom1 : 𝔸.Hom 𝔹) (hom2 : 𝔹.Hom ℂ) : 𝔸.Hom ℂ where
   hom' := hom1.hom'.comp hom2.hom'
   image_subset := PrimeSpectrum.comap_comp hom2.hom' hom1.hom' ▸ Set.image_comp _ _ _ ▸
@@ -98,9 +138,8 @@ lemma isSpectralMap (𝔸 : SpringCat) : IsSpectralMap 𝔸.f :=
   ((spectralSpace_and_isSpectralMap_iff_isClosed_constructibleTop_range 𝔸.isEmbedding).2
     𝔸.range_isClosed).2
 
-/--
-`(inclusionRingHom 𝔸).toFun` is defined as `fun a x => Ideal.Quotient.mk (𝔸.f x).asIdeal a`.
--/
+/-- The canonical ring homomorphism from `𝔸.A` to `Π x : 𝔸.X, 𝔸.A ⧸ (𝔸.f x).asIdeal`.
+`𝔸.inclusionRingHom.toFun` is defined as `fun a x => Ideal.Quotient.mk (𝔸.f x).asIdeal a`. -/
 def inclusionRingHom (𝔸 : SpringCat) :
     𝔸.A →+* Π x : 𝔸.X, 𝔸.A ⧸ (𝔸.f x).asIdeal where
   toFun := fun a x => Ideal.Quotient.mk (𝔸.f x).asIdeal a
@@ -131,6 +170,7 @@ lemma inclusionRingHom_injective (𝔸 : SpringCat) :
         hfxq ▸ fun hqa0 => hqa <| Ideal.Quotient.eq_zero_iff_mem.1 hqa0
       exact h2 <| h1 x
 
+/-- Constructing a triple represented by `SpringLike` from a spring. -/
 def springLike (𝔸 : SpringCat) : SpringLike 𝔸.X 𝔸.A where
   spectralSpace := inferInstance
   i := fun x => 𝔸.A ⧸ (𝔸.f x).asIdeal
@@ -138,9 +178,6 @@ def springLike (𝔸 : SpringCat) : SpringLike 𝔸.X 𝔸.A where
   forall_isDomain := inferInstance
   h := 𝔸.inclusionRingHom
   injective := 𝔸.inclusionRingHom_injective
-  -- forall_eq_top := fun _ => by
-  --   ext
-  --   simpa only [Set.top_eq_univ, Set.mem_univ, iff_true] using Quotient.exists_rep _
   forall_isOpen := fun a => by
     simpa only [inclusionRingHom, coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, ne_eq,
       Ideal.Quotient.eq_zero_iff_mem] using
@@ -160,12 +197,9 @@ def springLike (𝔸 : SpringCat) : SpringLike 𝔸.X 𝔸.A where
         Ideal.Quotient.eq_zero_iff_mem, Set.mem_setOf_eq]
     exact this ▸ 𝔸.isEmbedding.eq_induced ▸ isTopologicalBasis_basic_opens.induced 𝔸.f
 
+/-- Constructing a triple represented by `SpringLike'` from a spring. -/
 lemma springLike' (𝔸 : SpringCat) : SpringLike' 𝔸.inclusionRingHom.range where
   spectralSpace := inferInstance
-  -- forall_eq_top := fun _ => by
-  --   ext
-  --   simpa only [mem_range, exists_exists_eq_and, Set.top_eq_univ, Set.mem_univ, iff_true]
-  --     using Quotient.exists_rep _
   forall_isOpen := fun a ⟨b, hba⟩ => hba ▸ 𝔸.springLike.forall_isOpen b
   forall_isCompact := fun a ⟨b, hba⟩ => hba ▸ 𝔸.springLike.forall_isCompact b
   isTopologicalBasis := by
@@ -189,11 +223,9 @@ lemma isReduced {X A : Type*} [TopologicalSpace X] [CommRing A] (hXA : SpringLik
     (RingHom.injective_iff_ker_eq_bot hXA.h).1 hXA.injective) a
       (isNilpotent_iff_eq_zero.1 <| IsNilpotent.map ha hXA.h)
 
-/--
-Given any topological space `X` and commutative ring `A` with `hXA : SpringLike X A`, if we pick an
-arbitrary `x : X`, then there is an ideal of `A` corresponding to `x`, that is,
-`{ a : A | hXA.h a x = 0 }`.
--/
+/-- Given any topological space `X` and commutative ring `A` with `hXA : SpringLike X A`, if we
+pick an arbitrary `x : X`, then there is an ideal of `A` corresponding to `x`, that is,
+`{ a : A | hXA.h a x = 0 }`. -/
 def matchingIdeal {X A : Type*} [TopologicalSpace X] [CommRing A]
     (hXA : SpringLike X A) (x : X) : Ideal A :=
   RingHom.ker ((Pi.evalRingHom hXA.i x).comp hXA.h)
@@ -258,6 +290,7 @@ lemma isSpectralMap_fun_matchingIdeal {X A : Type*}
     exact hos ▸ by simpa only [Set.preimage_iUnion] using
       hs.isCompact_biUnion fun a _ => hXA.forall_isCompact a
 
+/-- Constructing a spring from a triple represented by `SpringLike`. -/
 def spring {X A : Type*} [TopologicalSpace X] [CommRing A] (hXA : SpringLike X A) :
     SpringCat where
   X := X
@@ -280,15 +313,16 @@ def spring {X A : Type*} [TopologicalSpace X] [CommRing A] (hXA : SpringLike X A
   range_isClosed := letI := hXA.spectralSpace
     IsSpectralMap.isClosed_range hXA.isSpectralMap_fun_matchingIdeal
 
+/-- If a triple represented by `SpringLike` comes from an affine spring, then the underlying
+topological space is homeomorphic to the prime spectrum of the underlying ring. -/
 noncomputable def spring.isAffine.homeomorph {X A : Type*}
     [TopologicalSpace X] [CommRing A] {hXA : SpringLike X A} (h : hXA.spring.isAffine) :
     X ≃ₜ PrimeSpectrum A := h.homeomorph
 
+/-- Transforming a triple represented by `SpringLike` into one represented by `SpringLike'`. -/
 lemma springLike' {X A : Type*} [TopologicalSpace X] [CommRing A] (hXA : SpringLike X A) :
     SpringLike' hXA.h.range where
   spectralSpace := hXA.spectralSpace
-  -- forall_eq_top := fun x => by
-  --   simpa only [mem_range, exists_exists_eq_and] using hXA.forall_eq_top x
   forall_isOpen := fun a ⟨b, hba⟩ => hba ▸ hXA.forall_isOpen b
   forall_isCompact := fun a ⟨b, hba⟩ => hba ▸ hXA.forall_isCompact b
   isTopologicalBasis := by simpa only [mem_range, exists_exists_eq_and] using hXA.isTopologicalBasis
@@ -297,6 +331,7 @@ end SpringLike
 
 namespace SpringLike'
 
+/-- Transforming a triple represented by `SpringLike'` into one represented by `SpringLike`. -/
 def springLike {X : Type*} [TopologicalSpace X] {i : X → Type*}
     [(x : X) → CommRing (i x)] [(x : X) → IsDomain (i x)]
     {A : Subring (Π x : X, i x)} (hA : SpringLike' A) :
@@ -307,8 +342,6 @@ def springLike {X : Type*} [TopologicalSpace X] {i : X → Type*}
   forall_isDomain := inferInstance
   h := A.subtype
   injective := A.subtype_injective
-  -- forall_eq_top := fun x => by
-  --   simpa only [Subring.subtype_apply, Subtype.exists, exists_prop] using hXA.forall_eq_top x
   forall_isOpen := fun a => by
     simpa only [SetLike.coe_mem, forall_const] using hA.forall_isOpen a
   forall_isCompact := fun a => by
@@ -321,11 +354,16 @@ lemma isReduced {X : Type*} [TopologicalSpace X] {i : X → Type*}
     {A : Subring (Π x : X, i x)} (hA : SpringLike' A) :
     IsReduced A := hA.springLike.isReduced
 
+/-- If a triple represented by `SpringLike'` comes from an affine spring, then the underlying
+topological space is homeomorphic to the prime spectrum of the underlying ring. -/
 noncomputable def springLike.spring.isAffine.homeomorph {X : Type*} [TopologicalSpace X]
     {i : X → Type*} [(x : X) → CommRing (i x)] [(x : X) → IsDomain (i x)]
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (h : hA.springLike.spring.isAffine) :
     X ≃ₜ PrimeSpectrum A := h.homeomorph
 
+/-- For triples `(X, {A_x}, A)` and `(Y, {B_y}, B)` that come from springs, a morphism from
+`(X, {A_x}, A)` to `(Y, {B_y}, B)` is a pair `(f, h)`, where `f` is a map from `X` to `Y`, `h` is a
+ring homomorphism from `B` to `A`, and `z(h(b)) = f⁻¹(z(b))` for any `b ∈ B`. -/
 structure Hom {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     {i : X → Type*} {j : Y → Type*} [(x : X) → CommRing (i x)] [(y : Y) → CommRing (j y)]
     [(x : X) → IsDomain (i x)] [(y : Y) → IsDomain (j y)] {A : Subring (Π x : X, i x)}
@@ -354,6 +392,7 @@ lemma comap_comp_homeomorph_of_isAffine {X Y : Type*} [TopologicalSpace X] [Topo
     comap (H.h.codRestrict A H.forall_mem) ∘ hhA.homeomorph = hhB.homeomorph ∘ H.f :=
   H.comap_comp_springLike_spring_f
 
+/-- Constructing a spring morphism from a triple morphism. -/
 def springHom {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     {i : X → Type*} {j : Y → Type*} [(x : X) → CommRing (i x)] [(y : Y) → CommRing (j y)]
     [(x : X) → IsDomain (i x)] [(y : Y) → IsDomain (j y)] {A : Subring (Π x : X, i x)}
@@ -407,6 +446,7 @@ lemma SpringCat.springLike_spring_cancel (𝔸 : SpringCat) :
     𝔸.springLike.spring = 𝔸 :=
   SpringCat.ext rfl (by rfl) rfl (by rfl) (heq_eq_eq .. ▸ springLike_spring_f _)
 
+/-- Constructing a triple morphism from a spring morphism. -/
 noncomputable def SpringCat.Hom.springLike'Hom {𝔸 𝔹 : SpringCat}
     (H : 𝔸.Hom 𝔹) : 𝔸.springLike'.Hom 𝔹.springLike' where
   f := fun x => (H.image_subset ⟨𝔸.f x, Set.mem_range_self x, rfl⟩).choose
@@ -492,9 +532,7 @@ lemma TopologicalSpace.IsTopologicalBasis.exists_mem_compl_of_isClosed_of_ne_uni
   exact ⟨tᶜ, ⟨t, hSB htS, rfl⟩, Set.subset_compl_comm.2 <| hsS ▸ Set.subset_sUnion_of_mem htS,
     fun h => ht <| Set.compl_univ_iff.mp h⟩
 
-/--
-The `SpringLike` version of Theorem 2 in Hochster's paper.
--/
+/-- The `SpringLike` version of Theorem 2 in Hochster's paper. -/
 lemma SpringLike.spring_isAffine_iff_forall_mem_radical_of_subset
     {X A : Type*} [TopologicalSpace X] [CommRing A] (hXA : SpringLike X A) :
     hXA.spring.isAffine ↔
@@ -528,9 +566,7 @@ lemma SpringLike.spring_isAffine_iff_forall_mem_radical_of_subset
           exists_prop, Set.mem_univ, iff_true, or_iff_not_imp_right, not_exists, not_and]
         exact fun h => this (Ideal.span_le.mpr h) x.isPrime
 
-/--
-The `SpringCat` version of Theorem 2 in Hochster's paper.
--/
+/-- The `SpringCat` version of Theorem 2 in Hochster's paper. -/
 lemma SpringCat.isAffine_iff_forall_mem_radical_of_subset (𝔸 : SpringCat) :
     𝔸.isAffine ↔
       ∀ a : 𝔸.A, ∀ B : Set 𝔸.A, B.Finite →
@@ -539,9 +575,7 @@ lemma SpringCat.isAffine_iff_forall_mem_radical_of_subset (𝔸 : SpringCat) :
   simpa only [springLike_spring_cancel, ← SpringLike.mem_matchingIdeal_iff_eq_zero,
     springLike_matchingIdeal] using 𝔸.springLike.spring_isAffine_iff_forall_mem_radical_of_subset
 
-/--
-The `SpringLike'` version of Theorem 2 in Hochster's paper.
--/
+/-- The `SpringLike'` version of Theorem 2 in Hochster's paper. -/
 lemma SpringLike'.springLike_spring_isAffine_iff_forall_mem_radical_of_subset
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → CommRing (i x)]
     [(x : X) → IsDomain (i x)] {A : Subring (Π x : X, i x)} (hA : SpringLike' A) :
@@ -551,6 +585,8 @@ lemma SpringLike'.springLike_spring_isAffine_iff_forall_mem_radical_of_subset
           a ∈ (Ideal.span B).radical := by
   simpa using hA.springLike.spring_isAffine_iff_forall_mem_radical_of_subset
 
+/-- The ring homomorphism `Π a, i a →+* Π a, FractionRing (i a)` obtained by applying, in each
+component `a`, the canonical map `i a →+* FractionRing (i a)`. -/
 @[simps!]
 def Pi.ringHomToPiFractionRing {α : Type*} (i : α → Type*) [(a : α) → CommRing (i a)] :
     (Π a : α, i a) →+* (Π a : α, FractionRing (i a)) :=
@@ -582,6 +618,8 @@ lemma Pi.ringHomToPiFractionRing_apply_ne_zero_iff_of_forall_isDomain {α : Type
 
 namespace SpringLike'
 
+/-- Transforming a triple coming from springs by changing each factor of the product ring into its
+field of fractions. -/
 lemma mapRingHomToPiFractionRing {X : Type*} [TopologicalSpace X]
     {i : X → Type*} [(x : X) → CommRing (i x)] [(x : X) → IsDomain (i x)]
     {A : Subring (Π x : X, i x)} (hA : SpringLike' A) :
@@ -601,6 +639,8 @@ lemma mapRingHomToPiFractionRing {X : Type*} [TopologicalSpace X]
     · exact ⟨Pi.ringHomToPiFractionRing i a, Subring.mem_map.2 ⟨a, ha, rfl⟩, has ▸ Set.ext
         fun x => (Pi.ringHomToPiFractionRing_apply_ne_zero_iff_of_forall_isDomain a x).symm⟩
 
+/-- A morphism between two triples gives rise to a morphism between the new triples obtained by
+replacing the integral domains by their fields of fractions. -/
 noncomputable def Hom.mapRingHomToPiFractionRing {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → CommRing (i x)] [(x : X) → IsDomain (i x)]
