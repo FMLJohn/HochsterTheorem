@@ -15,7 +15,8 @@ coming from springs, and morphisms between them, and proves related results.
 
 ## Main declarations
 * `SpringCat`: A spring is a pair `(X, A)` where `A` is a commutative ring whose nilradical is
-  `{0}`, and `X` is a dense patch in `PrimeSpectrum A`.
+  `{0}`, and `X` is a dense patch in `PrimeSpectrum A`, that is, `X` is closed in the constructible
+  topology on `PrimeSpectrum A` and dense in the Zariski topology.
 * `SpringLike`: A triple coming from a spring, that is, a triple of the form
   `(X, { A_x | x : X }, A)` where `X` is a spectral space, the `A_x`'s are integral domains indexed
   by `X`, and `A` is a subring of the product of the `A_x`'s; the triple satisfies certain
@@ -48,9 +49,10 @@ open CategoryTheory ConstructibleTop OreLocalization PrimeSpectrum RingHom Topol
 universe u
 
 /-- A spring is a pair `(X, A)` where `A` is a commutative ring whose nilradical is `{0}`, and `X`
-is a dense patch in `PrimeSpectrum A`. In this structure, we express this idea by declaring that
-there is an embedding `f : X → PrimeSpectrum A` and that `Set.range f` is a dense patch in
-`PrimeSpectrum A`. -/
+is a dense patch in `PrimeSpectrum A`, that is, `X` is closed in the constructible topology on
+`PrimeSpectrum A` and dense in the Zariski topology. In this structure, we express this idea by
+declaring that there is an embedding `f : X → PrimeSpectrum A` and that `Set.range f` is a dense
+patch in `PrimeSpectrum A`. -/
 @[ext]
 structure SpringCat where
   X : Type*
