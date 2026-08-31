@@ -1,5 +1,5 @@
-name = "HochsterCopy"
-defaultTargets = ["HochsterCopy"]
+name = "HochsterTheorem"
+defaultTargets = ["HochsterTheorem"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -7,7 +7,7 @@ autoImplicit = false
 relaxedAutoImplicit = false
 
 [[lean_lib]]
-name = "HochsterCopy"
+name = "HochsterTheorem"
 
 [[require]]
 name = "mathlib"

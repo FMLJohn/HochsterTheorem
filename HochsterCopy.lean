@@ -1,6 +1,6 @@
-import HochsterCopy.Section2
-import HochsterCopy.Section3
-import HochsterCopy.Section4
-import HochsterCopy.Section5
-import HochsterCopy.Section6
-import HochsterCopy.Section7
+import HochsterTheorem.Section2
+import HochsterTheorem.Section3
+import HochsterTheorem.Section4
+import HochsterTheorem.Section5
+import HochsterTheorem.Section6
+import HochsterTheorem.Section7

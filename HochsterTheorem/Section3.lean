@@ -1,7 +1,6 @@
 import Mathlib.CategoryTheory.Category.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Topology
-
-import HochsterCopy.Section2
+import HochsterTheorem.Section2
 
 open CategoryTheory ConstructibleTop OreLocalization PrimeSpectrum RingHom TopologicalSpace Topology
 

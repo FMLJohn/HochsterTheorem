@@ -1,7 +1,6 @@
 import Mathlib.Data.NNRat.Order
 import Mathlib.RingTheory.Valuation.Discrete.Basic
-
-import HochsterCopy.Section3
+import HochsterTheorem.Section3
 
 open CommRing ConstructibleTop Polynomial SpringLike' Subring TopologicalSpace Topology Valuation
 

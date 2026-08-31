@@ -1,6 +1,5 @@
 import Mathlib.RingTheory.FreeCommRing
-
-import HochsterCopy.Section4
+import HochsterTheorem.Section4
 
 open Field Finset FreeCommRing Function IsFractionRing RingHom Submodule Subring
 

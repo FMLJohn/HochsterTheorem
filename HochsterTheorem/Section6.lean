@@ -1,4 +1,4 @@
-import HochsterCopy.Section5
+import HochsterTheorem.Section5
 
 open CategoryTheory Finset Function IsFractionRing MvPolynomial Subring OreLocalization
   TopologicalSpace Valuation

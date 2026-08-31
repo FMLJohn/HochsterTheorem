@@ -1,4 +1,4 @@
-import HochsterCopy.Section6
+import HochsterTheorem.Section6
 
 open SpectralSpace SpringLike'.isIndex SWICat TopologicalSpace
 
