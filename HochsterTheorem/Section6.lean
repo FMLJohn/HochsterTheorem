@@ -1,9 +1,44 @@
+/-
+Copyright (c) 2026 Anonymous Author. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Anonymous Author
+-/
 import HochsterTheorem.Section5
+
+/-!
+# Spaces with indeterminates
+
+This file formalises material from Section 6 of Hochster's paper. We define spaces with
+indeterminates and their morphisms, and construct the corresponding indexed springs and
+indexed spring morphisms.
+
+## Main declarations
+* `SWICat`: A space with indeterminates in the sense of Hochster, which is a triple `(X, E, g)`,
+  where `X` is a spectral space, `g` is a function from `E` to the collection of compact open
+  subsets of `X`, and the image of `g` forms a subbasis for the topology of `X`.
+* `SWICat.Hom`: A morphism from a space with indeterminates `(X, E, g)` to a space with
+  indeterminates `(X', E', g')` is a pair `(f, r)` such that `f : X → X'` is a spectral function,
+  `r : E' → E` is an injective map, and `g ∘ r = (fun o => f ⁻¹' o) ∘ g'`.
+* `SWICat.springLike'`: The spring constructed from a space with indeterminates.
+* `SWICat.closureRangeUnionIsSimple`: The spring constructed from a space with indeterminates is
+  simple.
+* `SWICat.v`: The valuation family used to define the index on the spring constructed from a space
+  with indeterminates.
+* `SWICat.springLike'_mapRingHomToPiFractionRing_isIndex`: Let `k` be a field and `I` be a space
+  with indeterminates. The valuation family `I.v k` is an index on the spring constructed from `I`.
+* `SWICat.Hom.closureUnion`: The spring morphism induced by a morphism of spaces with
+  indeterminates.
+* `SWICat.Hom.closureUnionIsIndHom`: Let `k` be a field and `ℋ` be a morphism of spaces with
+  indeterminates from `I` to `J`. The spring morphism induced by `ℋ` is compatible with
+  the valuation families `I.v k` and `J.v k`.
+-/
 
 open CategoryTheory Finset Function IsFractionRing MvPolynomial Subring OreLocalization
   TopologicalSpace Valuation
 
-/-- The category of spaces with indeterminates. -/
+/-- A space with indeterminates in the sense of Hochster, which is a triple `(X, E, g)`, where `X`
+is a spectral space, `g` is a function from `E` to the collection of compact open subsets of `X`,
+and the image of `g` forms a subbasis for the topology of `X`. -/
 @[ext]
 structure SWICat where
   X : Type*
@@ -19,6 +54,9 @@ attribute [instance] SWICat.tX SWICat.spectralSpace
 
 namespace SWICat
 
+/-- A morphism from a space with indeterminates `(X, E, g)` to a space with indeterminates
+`(X', E', g')` is a pair `(f, r)` such that `f : X → X'` is a spectral function, `r : E' → E` is an
+injective map, and `g ∘ r = (fun o => f ⁻¹' o) ∘ g'`. -/
 structure Hom (I J : SWICat) where
   f : I.X → J.X
   isSpectralMap : IsSpectralMap f
@@ -26,6 +64,7 @@ structure Hom (I J : SWICat) where
   injective : Function.Injective r
   comp_eq_comp : I.g ∘ r = (fun o => f ⁻¹' o) ∘ J.g
 
+/-- The identity morphism of a space with indeterminates. -/
 def Hom.id (I : SWICat) : Hom I I where
   f := fun x => x
   isSpectralMap := isSpectralMap_id
@@ -33,6 +72,7 @@ def Hom.id (I : SWICat) : Hom I I where
   injective := injective_id
   comp_eq_comp := by ext; simp
 
+/-- Composition of morphisms between spaces with indeterminates. -/
 def Hom.comp {I J K : SWICat} (hom1 : I.Hom J) (hom2 : J.Hom K) : I.Hom K where
   f := hom2.f ∘ hom1.f
   isSpectralMap := hom2.isSpectralMap.comp hom1.isSpectralMap
@@ -71,10 +111,9 @@ lemma exists_mvPolynomial_of_le_range_of_subset_range_of_mem_closure
   · exact ⟨-p, (MvPolynomial.map h).map_neg p ▸ eval_neg (R := R) .. ▸ hpr ▸ rfl⟩
   · exact ⟨p * q, (MvPolynomial.map h).map_mul p q ▸ eval_mul (R := R) ▸ hqs ▸ hpr ▸ rfl⟩
 
-/--
-`Subring.repMvPoly hBh hSf hBSr` is defined as
-`(exists_mvPolynomial_of_le_range_of_subset_range_of_mem_closure hBh hSf hBSr).choose`.
--/
+/-- A multivariate polynomial over `A` whose variables are indexed by `σ`, which can represent `r`.
+More precisely, `Subring.repMvPoly hBh hSf hBSr` is a polynomial `p : MvPolynomial σ A` such that,
+after mapping the coefficients along `h` and evaluating each `s : σ` at `f s`, the result is `r`. -/
 noncomputable def repMvPoly
     {A R σ : Type*} [CommRing A] [CommRing R] {r : R} {S : Set R} {B : Subring R}
     {h : A →+* R} (hBh : B ≤ h.range) {f : σ → R} (hSf : S ⊆ Set.range f)
@@ -92,9 +131,8 @@ end Subring
 namespace SWICat
 
 open Classical in
-/--
-`SWICat.T k e := fun x => if x ∈ I.g e then MvPolynomial.X e else 0`.
--/
+/-- `SWICat.T k e` is the function on `I.X` that takes the value `MvPolynomial.X e` on `I.g e` and
+`0` outside `I.g e`. -/
 noncomputable def T (k : Type*) [Field k] {I : SWICat} (e : I.E) :
     I.X → MvPolynomial I.E k :=
   fun x => if x ∈ I.g e then MvPolynomial.X e else 0
@@ -161,9 +199,7 @@ lemma eval_map_ringHom_apply_eq_eval_map_C_apply {k : Type*} [Field k]
   · simp only [map_mul, map_X, eval_X]
     exact fun hp => hp ▸ rfl
 
-/--
-`SWICat.evalMapApplyPoly x p := (p.map (Pi.ringHom fun _ => C)).eval (T k) x`.
--/
+/-- `SWICat.evalMapApplyPoly x p` is defined as `(p.map (Pi.ringHom fun _ => C)).eval (T k) x`. -/
 noncomputable def evalMapApplyPoly {k : Type*} [Field k] {I : SWICat}
     (x : I.X) (p : MvPolynomial I.E k) :=
   (p.map (Pi.ringHom fun _ => C)).eval (T k) x
@@ -371,6 +407,7 @@ lemma isCompact_evalMapApplyPoly_support {k : Type*} [Field k]
     (m.support.biInter_mem_of_finiteInter (finiteInter_isOpen_and_isCompact I.X)
       (fun _ ⟨e, hes⟩ => hes ▸ ⟨I.forall_isOpen e, I.forall_isCompact e⟩)).2
 
+/-- The spring constructed from a space with indeterminates, as introduced by Hochster. -/
 lemma springLike' (k : Type*) [Field k] (I : SWICat) :
     SpringLike' (Subring.closure ((Pi.ringHom fun _ => C).range.carrier ∪
       { T k e | e : I.E })) where
@@ -396,6 +433,7 @@ lemma springLike' (k : Type*) [Field k] (I : SWICat) :
         simp only [univ_eq_attach, ← hSs, prod_T_support_eq_biInter, hf, mem_attach,
           Set.iInter_true, Set.mem_iInter, Subtype.forall, hS.mem_toFinset, Set.mem_sInter]
 
+/-- The spring constructed from a space with indeterminates is simple. -/
 noncomputable def closureRangeUnionIsSimple (k : Type*) [Field k]
     (I : SWICat) : (I.springLike' k).isSimple where
   F := FractionRing (MvPolynomial I.E k)
@@ -425,14 +463,8 @@ end MvPolynomial
 namespace SWICat
 
 open Classical in
-/--
-`SWICat.valuationFun k p :=`
-`fun P =>`
-  `if hP : P.support.Nonempty then`
-    `(P.support.image fun m => ∏ e ∈ m.support, if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ m e).max'`
-      `(P.support.image_nonempty.2 hP)`
-    `else 0`.
--/
+/-- The function used to define the index on the spring constructed from a space with
+indeterminates. -/
 noncomputable def valuationFun (k : Type*) [Field k] {I : SWICat} (p : σ(I.X)) :
     MvPolynomial I.E k → NNRat :=
   fun P =>
@@ -852,9 +884,8 @@ lemma evalMapApplyPoly_ne_zero_iff_valuationFun_apply_evalMapApplyPoly_eq_one
           (Finsupp.mem_support_iff.mp hem)) ?_
         · simpa only [hep] using this e hem
 
-/--
-For any `p : σ(I.X)`, `(I.preV k p).toFun := valuationFun k p`.
--/
+/-- For each `p : σ(I.X)`, the `NNRat`-valued multiplicative valuation on the polynomial ring
+`MvPolynomial I.E k` defined by `valuationFun k p`. -/
 noncomputable def preV (k : Type*) [Field k] (I : SWICat) :
     Π _ : σ(I.X), Valuation (MvPolynomial I.E k) NNRat :=
   fun p => {
@@ -864,13 +895,9 @@ noncomputable def preV (k : Type*) [Field k] (I : SWICat) :
     map_mul' P Q := valuationFun_apply_mul p P Q
     map_add_le_max' P Q := valuationFun_apply_add_le_max p P Q }
 
-/--
-`I.v k` is defined as
-`fun p => (preV k I p).extendToLocalization (S := nonZeroDivisors (MvPolynomial I.E k))`
-  `(fun P hP => Ideal.mem_primeCompl_iff.2 <|`
-    `(not_iff_not.2 (valuationFun_apply_eq_zero_iff p P)).2 (mem_nonZeroDivisors_iff_ne_zero.1 hP))`
-  `(FractionRing (MvPolynomial I.E k))`.
--/
+/-- For each `p : σ(I.X)`, the extension of `I.preV k I p` to the field of fractions of
+`MvPolynomial I.E k`. This is the valuation family used to define the index on the spring
+constructed from the space with indeterminates `I`. -/
 noncomputable def v (k : Type*) [Field k] (I : SWICat) :
     Π _ : σ(I.X), Valuation (FractionRing (MvPolynomial I.E k)) NNRat :=
   fun p => (preV k I p).extendToLocalization (S := nonZeroDivisors (MvPolynomial I.E k))
@@ -890,6 +917,8 @@ lemma v_apply_ringHomToPiFractionRing_apply' (k : Type*) [Field k]
       I.preV k p (a p.z.2) :=
   extendToLocalization_apply_map_apply _ _ (FractionRing (MvPolynomial I.E k)) (a p.z.2)
 
+/-- The valuation family `I.v k` is an index on the spring constructed from a space with
+indeterminates. -/
 lemma springLike'_mapRingHomToPiFractionRing_isIndex (k : Type*) [Field k] (I : SWICat) :
     (I.springLike' k).mapRingHomToPiFractionRing.isIndex (I.v k) where
   forall_exists_of_ne_zero p a := by
@@ -1077,6 +1106,8 @@ lemma Hom.valuationFun_apply_evalMapApplyPoly_eq {k : Type*} [Field k]
         (((evalMapApplyPoly p.z.1 (P.rename ℋ.r)).support_nonempty.not_left).1 hP))
     simp only [hP, reduceDIte, this]
 
+/-- Given a morphism of spaces with indeterminates, this is the underlying ring homomorphism of the
+induced spring morphism. -/
 noncomputable def Hom.closureUnionRingHom (k : Type*) [Field k] {I J : SWICat} (ℋ : I.Hom J) :
     Subring.closure ((Pi.ringHom fun _ => C).range.carrier ∪ { T k e | e : J.E }) →+*
       I.X → MvPolynomial I.E k where
@@ -1106,6 +1137,7 @@ noncomputable def Hom.closureUnionRingHom (k : Type*) [Field k] {I J : SWICat} (
     have := (closure ((Pi.ringHom fun _ => C).range.carrier ∪ { T k e | e : J.E })).coe_add
     exact this a b
 
+/-- The spring morphism induced by a morphism of spaces with indeterminates. -/
 noncomputable def Hom.closureUnion (k : Type*) [Field k] {I J : SWICat} (ℋ : I.Hom J) :
     (I.springLike' k).Hom (J.springLike' k) where
   f := ℋ.f
@@ -1125,6 +1157,8 @@ noncomputable def Hom.closureUnion (k : Type*) [Field k] {I J : SWICat} (ℋ : I
     (ℋ.f x) ▸ (ℋ.evalMapApplyPoly_eq_zero_iff_evalMapApplyPoly_eq_zero
       (repMvPoly (le_refl _) (Set.Subset.refl _) a.2) x).symm
 
+/-- The spring morphism induced by the morphism of spaces with indeterminates is compatible with
+the valuation families `I.v k` and `J.v k`. -/
 lemma Hom.closureUnionIsIndHom (k : Type*) [Field k] {I J : SWICat} (ℋ : I.Hom J) :
     (ℋ.closureUnion k).mapRingHomToPiFractionRing.isIndHom (I.v k) (J.v k) := by
   intro a p _
