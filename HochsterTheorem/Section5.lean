@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Anonymous Author. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Anonymous Author
+-/
 import Mathlib.RingTheory.FreeCommRing
 import HochsterTheorem.Section4
 
