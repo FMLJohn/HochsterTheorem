@@ -16,3 +16,18 @@ This file formalises material from Section 2 of Hochster's paper. It contains ba
 * `spectralSpace_and_isSpectralMap_iff_isClosed_constructibleTop_range`: If `f : X → Y` is a topological embedding into a spectral space `Y`, then `X` is a spectral space and `f` is a spectral map if and only if the range of `f` is closed in the constructible topology on `Y`.
 * `mem_patch_closure_iff_mem_pt_closure`: Let `X` be compact, quasi-sober, quasi-separated and prespectral. If `x` is an element of `X` and `Y` is a subset of `X` that is closed in the constructible topology, then `x` lies in the closure of `Y` if and only if `x` lies in the closure of `{y}` for some `y ∈ Y`.
 * `exist_open_disjoint_or_mem_pt_closure`: Let `X` be compact, quasi-sober, quasi-separated and prespectral. For any `x y : X`, either they can be separated by disjoint open sets, or there is a point `z` such that both `x` and `y` lie in the closure of `{z}`.
+
+### `Section3.lean`
+This file formalises material from Section 3 of Hochster's paper. It defines springs, triples coming from springs, and morphisms between them, and proves related results.
+#### Main declarations
+* `SpringCat`: A spring is a pair `(X, A)` where `A` is a commutative ring whose nilradical is `{0}`, and `X` is a dense patch in `PrimeSpectrum A`, that is, `X` is closed in the constructible topology on `PrimeSpectrum A` and dense in the Zariski topology.
+* `SpringLike`: A triple coming from a spring, that is, a triple of the form `(X, { A_x | x : X }, A)` where `X` is a spectral space, the `A_x`'s are integral domains indexed by `X`, and `A` is a subring of the product of the `A_x`'s; the triple satisfies certain conditions stated in Hochster's paper so that it is equivalent to the data contained in a spring. In this definition, the ring `A` is represented as a type together with an injective ring homomorphism into the product ring, rather than a subring of the product ring.
+* `SpringLike'`: A variant of `SpringLike` where the ring `A` is represented as a term, that is, a subring of the product ring.
+* `SpringCat.isAffine`: A spring `(X, A)` is affine if `X` is the whole of `PrimeSpectrum A`.
+* `SpringCat.Hom`: A morphism from a spring `(X, A)` to a spring `(Y, B)` is a ring homomorphism `h : B →+* A` such that `Spec(h)(X) ⊆ Y`.
+* `SpringLike'.Hom`: For triples `(X, {A_x}, A)` and `(Y, {B_y}, B)` that come from springs, a morphism from `(X, {A_x}, A)` to `(Y, {B_y}, B)` is a pair `(f, h)`, where `f` is a map from `X` to `Y`, `h` is a ring homomorphism from `B` to `A`, and `z(h(b)) = f⁻¹(z(b))` for any `b ∈ B`.
+* `SpringCat.isAffine_iff_forall_mem_radical_of_subset`: The `SpringCat` version of Theorem 2 in Hochster's paper.
+* `SpringLike.spring_isAffine_iff_forall_mem_radical_of_subset`: The `SpringLike` version of Theorem 2 in Hochster's paper.
+* `SpringLike'.springLike_spring_isAffine_iff_forall_mem_radical_of_subset`: The `SpringLike'` version of Theorem 2 in Hochster's paper.
+* `SpringLike'.mapRingHomToPiFractionRing`: Transforming a triple coming from springs by changing each factor of the product ring into its field of fractions.
+* `SpringLike'.Hom.mapRingHomToPiFractionRing`: A morphism between two triples gives rise to a morphism between the new triples obtained by replacing the integral domains by their fields of fractions.
