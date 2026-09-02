@@ -115,11 +115,10 @@ lemma map_div_apply_mul_map_apply_of_pi_valuation_of_forall_imp
 
 end MemClosurePairs
 
-/-- An index on a spring, in the sense of Hochster.
-
-For each `p = (y, x) ∈ σ(X)`, an index assigns a valuation on the field indexed by `y`. Hochster
-formulates these valuations additively, with values in `ℤ ∪ {∞}`. Here we instead use Mathlib's
-multiplicative valuations with values in `NNRat`.
+/-- An index on a spring, in the sense of Hochster. For each `p = (y, x) ∈ σ(X)`, an index
+assigns a valuation on the field indexed by `y`. Hochster formulates these valuations additively,
+with values in `ℤ ∪ {∞}`. Here we instead use Mathlib's multiplicative valuations with values in
+`NNRat`.
 
 Nonzero valuation values are required to be integer powers of `2`, which recovers the discreteness
 of Hochster's integer-valued valuations. Under the correspondence `n ↦ 2⁻ⁿ`, additive inequalities
