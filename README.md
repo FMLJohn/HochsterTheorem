@@ -2,7 +2,7 @@
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-lightblue.svg)](https://opensource.org/licenses/Apache-2.0)
 
-In this repository, we formalise Hochster's Theorem: every spectral space is homeomorphic to the prime spectrum of a commutative ring, and every spectral map between spectral spaces is, up to homeomorphisms, the comap of a ring homomorphism. Our formalisation follows the proof presented in Sections 2--7 of Melvin Hochster's paper [*Prime Ideal Structure in Commutative Rings*](https://doi.org/10.1090/S0002-9947-1969-0251026-X).
+In this repository, we formalise Hochster's Theorem: every spectral space is homeomorphic to the prime spectrum of a commutative ring, and every spectral map between spectral spaces is, up to homeomorphisms, the comap of a ring homomorphism. Our formalisation follows the proof presented in Sections 2--7 of Melvin Hochster's paper [*Prime Ideal Structure in Commutative Rings*](https://www.jstor.org/stable/1995344).
 
 ## Install Lean 4
 
