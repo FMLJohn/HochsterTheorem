@@ -148,39 +148,3 @@ theorem IsSpectralMap.exist_comap_comp_eq_comp
     (springLike'_mapRingHomToPiFractionRing_isIndex ℚ (firstSWI Y))).forall_mem
   exact ⟨firstHochsterRing Y ℚ, secondHochsterRing X Y ℚ, inferInstance, inferInstance,
     h, h1.homeomorph, h2.homeomorph, H.comap_comp_homeomorph_of_isAffine h1 h2⟩
-
-/-- A strengthening of Hochster's Theorem on morphisms: every spectral map between spectral
-spaces is, up to homeomorphisms, induced by the comap of a ring homomorphism, and the two
-rings can moreover be chosen to be reduced. The reducedness conclusion is implicit in Hochster's
-construction, although it is not stated explicitly in the original theorem.
-
-This declaration was added after the human formaliser had seen the corresponding
-strengthened statement in the AI formalisation, in order to test how readily the
-independently developed human formalisation could be extended to it. Compared with
-the proof of `IsSpectralMap.exist_comap_comp_eq_comp`, this extension requires only
-two additional lines supplying the reducedness witnesses; all preceding declarations
-in the human development were formalised independently of the AI formalisation. -/
-theorem IsSpectralMap.exist_comap_comp_eq_comp'
-    {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
-    [SpectralSpace X] [SpectralSpace Y] {f : X → Y} (hf : IsSpectralMap f) :
-    ∃ S T : Type u, ∃ _ : CommRing S, ∃ _ : CommRing T, ∃ _ : IsReduced S, ∃ _ : IsReduced T,
-      ∃ h : S →+* T, ∃ h₁ : X ≃ₜ PrimeSpectrum T, ∃ h₂ : Y ≃ₜ PrimeSpectrum S,
-        PrimeSpectrum.comap h ∘ h₁ = h₂ ∘ f := by
-  have h1 := iSupExtForV_springLike_spring_isAffine_of_isSimple
-    (((secondSWI X Y).springLike' ℚ).mapRingHomToPiFractionRingIsSimple
-      ((secondSWI X Y).closureRangeUnionIsSimple ℚ))
-    ((secondSWI X Y).springLike'_mapRingHomToPiFractionRing_isIndex ℚ)
-  have h2 := iSupExtForV_springLike_spring_isAffine_of_isSimple
-    (((firstSWI Y).springLike' ℚ).mapRingHomToPiFractionRingIsSimple
-      ((firstSWI Y).closureRangeUnionIsSimple ℚ))
-    ((firstSWI Y).springLike'_mapRingHomToPiFractionRing_isIndex ℚ)
-  let H := (hf.hochsterSWIHom.closureUnionIsIndHom ℚ).iSupExtForV
-    (springLike'_mapRingHomToPiFractionRing_isIndex ℚ (secondSWI X Y))
-    (springLike'_mapRingHomToPiFractionRing_isIndex ℚ (firstSWI Y))
-  let h := H.h.codRestrict _ ((hf.hochsterSWIHom.closureUnionIsIndHom ℚ).iSupExtForV
-    (springLike'_mapRingHomToPiFractionRing_isIndex ℚ (secondSWI X Y))
-    (springLike'_mapRingHomToPiFractionRing_isIndex ℚ (firstSWI Y))).forall_mem
-  exact ⟨firstHochsterRing Y ℚ, secondHochsterRing X Y ℚ, inferInstance, inferInstance,
-    ((firstSWI Y).springLike'_mapRingHomToPiFractionRing_isIndex ℚ).iSupExtForV.isReduced,
-    ((secondSWI X Y).springLike'_mapRingHomToPiFractionRing_isIndex ℚ).iSupExtForV.isReduced,
-    h, h1.homeomorph, h2.homeomorph, H.comap_comp_homeomorph_of_isAffine h1 h2⟩

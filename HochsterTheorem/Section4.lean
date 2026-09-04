@@ -1206,7 +1206,7 @@ lemma exists_springLike'_iSupExtForV_isIndex
 
 /-- `SpringLike'.isIndex.iSupExtForV hAv` is defined as
 `hAv.exists_springLike'_iSupExtForV_isIndex.choose`. -/
-def iSupExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*}
+lemma iSupExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*}
     [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) :
     SpringLike' (ISupExtForV v A) :=
