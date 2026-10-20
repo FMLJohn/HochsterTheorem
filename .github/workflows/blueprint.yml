@@ -25,7 +25,7 @@ jobs:
         uses: actions/configure-pages@v6
 
       - name: Build Lean project
-        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        uses: leanprover/lean-action@24581d74d674803a25a81b10b059c5c0cdd344c6
         with:
           build: true
           lint: false
