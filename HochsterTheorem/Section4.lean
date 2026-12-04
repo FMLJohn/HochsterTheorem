@@ -3,7 +3,6 @@ Copyright (c) 2026 Anonymous Author. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Anonymous Author
 -/
-import Mathlib.Data.NNRat.Order
 import Mathlib.RingTheory.Valuation.Discrete.Basic
 import HochsterTheorem.Section3
 
@@ -87,28 +86,28 @@ lemma Pi.div_pow_mul_pow_of_forall_imp_of_le {ι : Type*} {G : ι → Type*}
 
 namespace MemClosurePairs
 
-lemma map_mul_apply_of_pi_valuation {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Ring (i x)] (v : Π p : σ(X), Valuation (i p.z.1) NNRat)
+lemma map_mul_apply_of_pi_valuation {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Ring (i x)] (v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ)))
     (p : σ(X)) (a b : Π x : X, i x) :
     v p ((a * b) p.z.1) = v p (a p.z.1) * v p (b p.z.1) :=
   Pi.mul_apply a b p.z.1 ▸ (v p).map_mul' ..
 
-lemma map_zpow_apply_of_pi_valuation {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) NNRat)
+lemma map_zpow_apply_of_pi_valuation {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ)))
     (p : σ(X)) (a : Π x : X, i x) (n : ℤ) :
     v p ((a ^ n) p.z.1) = v p (a p.z.1) ^ n :=
   Pi.pow_apply a n p.z.1 ▸ map_zpow₀ (v p).1 (a p.z.1) n
 
-lemma map_div_apply_of_pi_valuation {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) NNRat)
+lemma map_div_apply_of_pi_valuation {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ)))
     (p : σ(X)) (a b : Π x : X, i x) :
     v p ((a / b) p.z.1) = v p (a p.z.1) / v p (b p.z.1) :=
   Pi.div_apply a b p.z.1 ▸ (v p).map_div (a p.z.1) (b p.z.1)
 
 lemma map_div_apply_mul_map_apply_of_pi_valuation_of_forall_imp
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    (v : Π p : σ(X), Valuation (i p.z.1) NNRat) (p : σ(X)) {a b : Π x : X, i x}
-    (hab : ∀ x : X, b x = 0 → a x = 0) :
+    (v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ)))
+    (p : σ(X)) {a b : Π x : X, i x} (hab : ∀ x : X, b x = 0 → a x = 0) :
     v p ((a / b) p.z.1) * v p (b p.z.1) = v p (a p.z.1) :=
   p.map_mul_apply_of_pi_valuation v (a / b) b ▸
     congr_fun (Pi.div_mul_cancel_of_forall_imp hab) p.z.1 ▸ rfl
@@ -118,21 +117,17 @@ end MemClosurePairs
 /-- An index on a spring, in the sense of Hochster. For each `p = (y, x) ∈ σ(X)`, an index
 assigns a valuation on the field indexed by `y`. Hochster formulates these valuations additively,
 with values in `ℤ ∪ {∞}`. Here we instead use Mathlib's multiplicative valuations with values in
-`NNRat`.
+`WithZero (Multiplicative ℤ)`.
 
-Nonzero valuation values are required to be integer powers of `2`, which recovers the discreteness
-of Hochster's integer-valued valuations. Under the correspondence `n ↦ 2⁻ⁿ`, additive inequalities
-are reversed: Hochster's condition `vₚ(a) ≥ 0` becomes `vₚ(a) ≤ 1`, and Whenever Hochster refers to
-the existence of an upper bound for a collection of values, the corresponding formal statement is
-expressed as the existence of a lower bound. -/
+Additive inequalities are reversed: Hochster's condition `vₚ(a) ≥ 0` becomes `vₚ(a) ≤ 1`, and
+whenever Hochster refers to the existence of an upper bound for a collection of values, the
+corresponding formal statement is expressed as the existence of a lower bound. -/
 structure SpringLike'.isIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
     [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)} (hA : SpringLike' A)
-    (v : Π p : σ(X), Valuation (i p.z.1) NNRat) where
-  forall_exists_of_ne_zero (p : σ(X)) (a : Π x : X, i x) :
-    a p.z.1 ≠ 0 → ∃ n : ℤ, v p (a p.z.1) = 2 ^ n
+    (v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))) where
   forall_le_of_ne (p : σ(X)) : ∀ a ∈ A, a p.z.1 ≠ 0 → v p (a p.z.1) ≤ 1
   forall_iff_of_ne (p : σ(X)) : ∀ a ∈ A, a p.z.1 ≠ 0 → (v p (a p.z.1) = 1 ↔ a p.z.2 ≠ 0)
-  forall_exists_le : ∀ a ∈ A, ∃ q > (0 : NNRat), ∀ p : σ(X), a p.z.1 ≠ 0 → q ≤ v p (a p.z.1)
+  forall_exists_le : ∀ a ∈ A, ∃ q > 0, ∀ p : σ(X), a p.z.1 ≠ 0 → q ≤ v p (a p.z.1)
 
 /-- Given a morphism `H` of triples represented by `SpringLike'` and families of valuations `v` on
 the source triple and `w` on the target triple, `H.isIndHom v w` is the compatibility condition
@@ -143,22 +138,21 @@ def SpringLike'.Hom.isIndHom {X Y : Type*} [TopologicalSpace X] [TopologicalSpac
     {i : X → Type*} {j : Y → Type*} [(x : X) → Field (i x)] [(y : Y) → Field (j y)]
     {A : Subring (Π x : X, i x)} {B : Subring (Π y : Y, j y)}
     {hA : SpringLike' A} {hB : SpringLike' B} (H : hA.Hom hB)
-    (v : Π p : σ(X), Valuation (i p.z.1) NNRat) (w : Π q : σ(Y), Valuation (j q.z.1) NNRat) :=
+    (v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ)))
+    (w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))) :=
   ∀ b : B, ∀ p : σ(X), H.h b p.z.1 ≠ 0 →
     v p (H.h b p.z.1) = w (p.induced H.continuous) (b.1 (H.f p.z.1))
 
 namespace SpringLike'.isIndex
 
-lemma map_apply_le_of_apply_ne_zero_of_map_apply_ne_one {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
-    {A : Subring (Π x : X, i x)} {a : Π x : X, i x} (haA : a ∈ A) {p : σ(X)} (hap : a p.z.1 ≠ 0)
-    (hvpa : v p (a p.z.1) ≠ 1) {hA : SpringLike' A} (hAv : hA.isIndex v) :
-    v p (a p.z.1) ≤ 1 / 2 := by
-  obtain ⟨n, hvpan⟩ := hAv.forall_exists_of_ne_zero p a hap
-  have h1 := hvpan ▸ lt_of_le_of_ne (hAv.forall_le_of_ne p a haA hap) hvpa
-  have h2 : (1 / 2 : NNRat) = 2 ^ (-1 : ℤ) := one_div (2 : NNRat) ▸ rfl
-  simp only [Nat.one_lt_ofNat, zpow_lt_one_iff_right₀] at h1
-  exact hvpan ▸ h2 ▸ zpow_le_zpow_right₀ one_le_two (Int.add_le_zero_iff_le_neg.mp h1)
+lemma map_apply_le_of_apply_ne_zero_of_map_apply_ne_one
+    {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {a : Π x : X, i x} (haA : a ∈ A) {p : σ(X)}
+    (hap : a p.z.1 ≠ 0) (hvpa : v p (a p.z.1) ≠ 1) {hA : SpringLike' A} (hAv : hA.isIndex v) :
+    v p (a p.z.1) ≤ Multiplicative.ofAdd (-1 : ℤ) :=
+  (WithZero.lt_mul_exp_iff_le WithZero.zero_ne_coe.symm).1
+    (lt_of_le_of_ne (hAv.forall_le_of_ne p a haA hap) hvpa)
 
 end SpringLike'.isIndex
 
@@ -168,8 +162,8 @@ section ProvingThm3AndProp1
 
 namespace MemClosurePairs
 
-lemma map_apply_le_of_pi_valuation_of_v_extension {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+lemma map_apply_le_of_pi_valuation_of_v_extension {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {a b : Π x : X, i x} (hab : ∀ x : X, b x = 0 → a x = 0)
     {p : σ(X)} (hap : a p.z.1 ≠ 0) {hAab : SpringLike' (closure (A.carrier.insert (a / b)))}
     (hAabv : hAab.isIndex v) : v p (a p.z.1) ≤ v p (b p.z.1) := by
@@ -180,8 +174,9 @@ lemma map_apply_le_of_pi_valuation_of_v_extension {X : Type*} [TopologicalSpace 
     · exact mem_closure_of_mem <| A.carrier.mem_insert (a / b)
     · exact Or.elim (div_eq_zero_iff.mp habp) hap (fun hbp => hap (hab p.z.1 hbp))
 
-lemma apply_ne_zero_of_pi_valuation_of_v_extension_of_map_apply_eq {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+lemma apply_ne_zero_of_pi_valuation_of_v_extension_of_map_apply_eq
+    {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {a b : Π x : X, i x} (hab : ∀ x : X, b x = 0 → a x = 0)
     {p : σ(X)} (hap : a p.z.1 ≠ 0) {hAab : SpringLike' (closure (A.carrier.insert (a / b)))}
     (hAabv : hAab.isIndex v) (hvpab : v p (a p.z.1) = v p (b p.z.1)) :
@@ -500,9 +495,10 @@ namespace SpringLike'.isIndex
 
 lemma isClosed_vanishing_set_of_forall_map_apply_le_of_forall_ne_zero
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (hAv : hA.isIndex v) {a b r : Π x : X, i x} (ha : a ∈ A) (hb : b ∈ A)
-    (hab : ∀ x : X, b x = 0 → a x = 0) (hr : r ∈ closure (A.carrier.insert (a / b)))
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v)
+    {a b r : Π x : X, i x} (ha : a ∈ A) (hb : b ∈ A) (hab : ∀ x : X, b x = 0 → a x = 0)
+    (hr : r ∈ closure (A.carrier.insert (a / b)))
     (h1 : ∀ p : σ(X), a p.z.1 ≠ 0 → v p (a p.z.1) ≤ v p (b p.z.1))
     (h2 : ∀ p : σ(X), a p.z.1 ≠ 0 → v p (a p.z.1) = v p (b p.z.1) → b p.z.2 ≠ 0) :
     IsClosed { x : X | r x = 0 } := by
@@ -539,18 +535,18 @@ lemma isClosed_vanishing_set_of_forall_map_apply_le_of_forall_ne_zero
             fun hby => hay <| hab y hby) fun n hn => map_mul (v p) .. ▸ (map_mul (v p) ..).symm ▸
               (v p).map_pow _ (_ - n) ▸ ?_
           · by_cases hrny : (repPoly hr).coeff n y = 0
-            · exact hrny ▸ (v p).map_zero ▸ (zero_mul (v p _)).symm ▸ (zero_mul ((v p _) ^ _)).symm
-                ▸ pow_pos ((pos_iff (v p)).2 fun hby => hay <| hab y hby) _
+            · simp only [hrny, (v p).map_zero]
+              exact pow_pos ((pos_iff (v p)).2 fun hby => hay <| hab y hby) _
             · refine mul_assoc (v p _) .. ▸ lt_of_le_of_lt
-                (mul_le_of_le_one_left (zero_le (_ * (v p) _ ^ _))
+                (mul_le_of_le_one_left (WithZero.zero_le _)
                   (hAv.forall_le_of_ne p _ (coeff_repPoly_mem hr n) hrny))
                 ((Nat.add_sub_of_le <| le_natDegree_of_ne_zero fun hrn =>
                   hrny (congrFun hrn y)) ▸ Nat.add_sub_cancel_left .. ▸ pow_add (v p _) .. ▸
                   (v p).map_pow (a y) n ▸ mul_lt_mul_of_pos_right ?_ ?_)
-              · exact (pow_lt_pow_iff_left₀ (zero_le _) (zero_le _) <|
+              · exact (pow_lt_pow_iff_left₀ (WithZero.zero_le _) (WithZero.zero_le _) <|
                   Finset.notMem_singleton.1 (Finset.mem_sdiff.1 hn).2).2 hvpab
-              · exact pow_pos (lt_of_le_of_ne (zero_le _)
-                  (ne_of_lt <| lt_of_le_of_lt (zero_le _) hvpab)) _
+              · exact pow_pos (lt_of_le_of_ne (WithZero.zero_le _)
+                  (ne_of_lt <| lt_of_le_of_lt (WithZero.zero_le _) hvpab)) _
         by_cases hry0 : (repPoly hr).coeff 0 y = 0
         · exact Pi.vanishing_set_eq_inter_union_inter_of_mem_closure_insert_div₁ hab hr ▸
             Or.intro_right _ ⟨(⟨hA.forall_isOpen (constantCoeff (repPoly hr))
@@ -566,8 +562,8 @@ lemma isClosed_vanishing_set_of_forall_map_apply_le_of_forall_ne_zero
               Nat.le_refl _⟩).1 (Pi.mul_pow_natDegree_repPoly_apply_eq_zero_of_apply_eq_zero hry hr)
                 hxy, hbx⟩
 
-lemma closureInsertDiv {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+lemma closureInsertDiv {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v)
     {a b : Π x : X, i x} (ha : a ∈ A) (hb : b ∈ A) (hab : ∀ x : X, b x = 0 → a x = 0)
     (h1 : ∀ p : σ(X), a p.z.1 ≠ 0 → v p (a p.z.1) ≤ v p (b p.z.1))
@@ -579,8 +575,8 @@ lemma closureInsertDiv {X : Type*} [TopologicalSpace X] {i : X → Type*}
 
 lemma map_apply_le_one_of_mem_closure_insert_div_of_forall_map_apply_le
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (hAv : hA.isIndex v) {a b r : Π x : X, i x}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) {a b r : Π x : X, i x}
     (hab : ∀ x : X, b x = 0 → a x = 0) (hr : r ∈ closure (A.carrier.insert (a / b)))
     {p : σ(X)} (hrp : r p.z.1 ≠ 0) (h : ∀ p : σ(X), a p.z.1 ≠ 0 → v p (a p.z.1) ≤ v p (b p.z.1)) :
     v p (r p.z.1) ≤ 1 := by
@@ -589,18 +585,19 @@ lemma map_apply_le_one_of_mem_closure_insert_div_of_forall_map_apply_le
     Set.mem_setOf_eq (p := fun y => r y ≠ 0) ▸ hrp) (fun ⟨hbrp, hap⟩ => ?_) (fun ⟨hrp, hap⟩ => ?_)
   · refine (v p).map_sum_le fun n hnr => (v p).map_mul .. ▸ (v p).map_pow .. ▸ (v p).map_div .. ▸ ?_
     · by_cases hrnp : (repPoly hr).coeff n p.z.1 = 0
-      · exact hrnp ▸ (v p).map_zero ▸ (zero_mul ((v p _ / _) ^ n)).symm ▸ rfl
-      · exact mul_le_one' (hAv.forall_le_of_ne p ((repPoly hr).coeff n) (coeff_repPoly_mem hr n)
-          hrnp) (pow_le_one' ((div_le_one <| lt_of_lt_of_le ((v p).pos_iff.2 hap) (h p hap)).2
-            (h p hap)) _)
+      · exact hrnp ▸ (v p).map_zero ▸ (zero_mul ((v p _ / _) ^ n)).symm ▸ WithZero.zero_le _
+      · refine mul_le_one' ?_ ?_
+        · exact hAv.forall_le_of_ne p ((repPoly hr).coeff n) (coeff_repPoly_mem hr n) hrnp
+        · exact pow_le_one'
+            ((div_le_one₀ ((v p).pos_iff.2 fun a => hap <| hab p.z.1 a)).2 (h p hap)) _
   · simp only [sum, Pi.div_apply, Set.mem_setOf_eq ▸ hap, zero_div, zero_pow_eq, mul_ite, mul_one,
       mul_zero, Finset.sum_ite_eq']
     by_cases h0 : 0 ∈ (repPoly hr).support
     · simpa only [h0] using hAv.forall_le_of_ne p _ (coeff_repPoly_mem hr 0) hrp
     · simp [h0, reduceIte, map_zero]
 
-lemma false_of_apply_eq_zero_of_apply_ne_zero {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+lemma false_of_apply_eq_zero_of_apply_ne_zero {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) {a b : Π x : X, i x}
     (ha : a ∈ A) (hb : b ∈ A) {p : σ(X)} (hap1 : a p.z.1 = 0) (hap2 : a p.z.2 ≠ 0)
     (hbp1 : b p.z.1 ≠ 0) (hbp2 : b p.z.2 = 0) : False := by
@@ -613,7 +610,7 @@ lemma false_of_apply_eq_zero_of_apply_ne_zero {X : Type*} [TopologicalSpace X]
 
 lemma map_apply_eq_one_iff_apply_ne_zero_of_forall_map_apply_le_of_forall_ne_zero
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))} {A : Subring (Π x : X, i x)}
     {hA : SpringLike' A} (hAv : hA.isIndex v) {a b r : Π x : X, i x} (ha : a ∈ A) (hb : b ∈ A)
     (hab : ∀ x : X, b x = 0 → a x = 0) (hr : r ∈ closure (A.carrier.insert (a / b)))
     {p : σ(X)} (hrp : r p.z.1 ≠ 0) (h1 : ∀ p : σ(X), a p.z.1 ≠ 0 → v p (a p.z.1) ≤ v p (b p.z.1))
@@ -644,7 +641,7 @@ lemma map_apply_eq_one_iff_apply_ne_zero_of_forall_map_apply_le_of_forall_ne_zer
           by_contra hvpr1
           · have : v p ((repPoly hr).coeff 0 p.z.1) < 1 := by
               by_cases hr0 : (repPoly hr).coeff 0 p.z.1 = 0
-              · exact hr0 ▸ (v p).map_zero ▸ rfl
+              · exact hr0 ▸ (v p).map_zero ▸ zero_lt_one' _
               · exact lt_of_le_of_ne (hAv.forall_le_of_ne p ((repPoly hr).coeff 0)
                   (coeff_repPoly_mem hr 0) hr0) hvpr1
             have : v p (r p.z.1) < 1 := by
@@ -653,13 +650,13 @@ lemma map_apply_eq_one_iff_apply_ne_zero_of_forall_map_apply_le_of_forall_ne_zer
                 (v p).map_mul ((repPoly hr).coeff _ _) _ ▸ (v p).map_pow .. ▸ Pi.div_apply a .. ▸ ?_
               · by_cases hn0 : n = 0
                 · exact hn0 ▸ (pow_zero (v p _)).symm ▸ (mul_one (v p _)).symm ▸ this
-                · refine mul_lt_one_of_nonneg_of_lt_one_right ?_ (zero_le _) ?_
+                · refine mul_lt_one_of_nonneg_of_lt_one_right ?_ (WithZero.zero_le _) ?_
                   · by_cases hrnp : (repPoly hr).coeff n p.z.1 = 0
-                    · exact hrnp ▸ (v p).map_zero ▸ rfl
+                    · exact hrnp ▸ (v p).map_zero ▸ zero_le_one' _
                     · exact hAv.forall_le_of_ne p ((repPoly hr).coeff n) (coeff_repPoly_mem hr n)
                         hrnp
-                  · exact pow_lt_one₀ (zero_le _) ((v p).map_div .. ▸ (div_lt_one₀ <|
-                      lt_of_le_of_lt (zero_le _) (lt_of_le_of_ne (h1 p hap) hvpab)).2 <|
+                  · exact pow_lt_one₀ (WithZero.zero_le _) ((v p).map_div .. ▸ (div_lt_one₀ <|
+                      lt_of_le_of_lt (WithZero.zero_le _) (lt_of_le_of_ne (h1 p hap) hvpab)).2 <|
                         lt_of_le_of_ne (h1 p hap) hvpab) hn0
             exact (lt_self_iff_false 1).1 <| hvpr ▸ this
         have hrp0 : (repPoly hr).coeff 0 p.z.2 ≠ 0 :=
@@ -712,11 +709,12 @@ lemma map_apply_eq_one_iff_apply_ne_zero_of_forall_map_apply_le_of_forall_ne_zer
             map_pow, and_imp] at this
           refine this fun n hnr hn => ?_
           · by_cases hrnp : (repPoly hr).coeff n p.z.1 = 0
-            · exact hrnp ▸ (v p).map_zero ▸ (zero_mul ((v p _) ^ n)).symm ▸ rfl
+            · exact hrnp ▸ (v p).map_zero ▸ (zero_mul ((v p _) ^ n)).symm ▸ zero_lt_one' _
             · exact Pi.div_apply a .. ▸ (v p).map_div (a _) .. ▸
-                mul_lt_one_of_nonneg_of_lt_one_right (hAv.forall_le_of_ne p ((repPoly hr).coeff n)
-                  (coeff_repPoly_mem hr n) hrnp) (zero_le _) (pow_lt_one' ((div_lt_one
-                    (lt_of_le_of_ne (zero_le _) hvpb.symm)).2 (lt_of_le_of_ne (h1 p hap) hvpab)) hn)
+                mul_lt_one_of_nonneg_of_lt_one_right
+                  (hAv.forall_le_of_ne p ((repPoly hr).coeff n) (coeff_repPoly_mem hr n) hrnp)
+                  (WithZero.zero_le _) (pow_lt_one' ((div_lt_one₀ (lt_of_le_of_ne
+                    (WithZero.zero_le _) hvpb.symm)).2 (lt_of_le_of_ne (h1 p hap) hvpab)) hn)
   · refine repPoly_eval_eq hr ▸ ?_
     · have : a p.z.2 = 0 :=
         (IsClosed.closure_subset_iff ⟨hA.forall_isOpen a ha⟩).2 (Set.singleton_subset_iff.mpr hap)
@@ -726,17 +724,17 @@ lemma map_apply_eq_one_iff_apply_ne_zero_of_forall_map_apply_le_of_forall_ne_zer
         zero_lt_one, or_true, this]
       exact hAv.forall_iff_of_ne p ((repPoly hr).coeff 0) (coeff_repPoly_mem hr 0) hrp
 
-lemma exists_le_map_apply_of_mem_closure_insert_div
-    {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (hAv : hA.isIndex v) {a b r : Π x : X, i x} (ha : a ∈ A) (hb : b ∈ A)
-    (hab : ∀ x : X, b x = 0 → a x = 0) (hr : r ∈ closure (A.carrier.insert (a / b))) :
-    ∃ s > (0 : NNRat), ∀ p : σ(X), r p.z.1 ≠ 0 → s ≤ v p (r p.z.1) := by
+lemma exists_le_map_apply_of_mem_closure_insert_div {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) {a b r : Π x : X, i x}
+    (ha : a ∈ A) (hb : b ∈ A) (hab : ∀ x : X, b x = 0 → a x = 0)
+    (hr : r ∈ closure (A.carrier.insert (a / b))) :
+    ∃ s > 0, ∀ p : σ(X), r p.z.1 ≠ 0 → s ≤ v p (r p.z.1) := by
   obtain ⟨s1, hs1, hvrs1⟩ := hAv.forall_exists_le ((repPoly hr).coeff 0) (coeff_repPoly_mem hr 0)
   obtain ⟨s2, hs2, hvbrs2⟩ := hAv.forall_exists_le (r * b ^ (repPoly hr).natDegree)
     (Pi.mul_pow_mem_of_mem_closure_insert_div_of_natDegree_repPoly_le ha hb hab hr
       (repPoly hr).natDegree.le_refl)
-  refine ⟨min s1 s2, lt_min (NNRat.cast_pos.2 hs1) (NNRat.cast_pos.2 hs2), fun p hrp => ?_⟩
+  refine ⟨min s1 s2, lt_min hs1 hs2, fun p hrp => ?_⟩
   · by_cases hbp : b p.z.1 = 0
     · by_cases hrp0 : (repPoly hr).coeff 0 p.z.1 = 0
       · have := repPoly_eval_eq hr ▸ hrp
@@ -748,26 +746,24 @@ lemma exists_le_map_apply_of_mem_closure_insert_div
         · simp only [Pi.polynomial_eval_apply', Pi.div_apply, hbp, div_zero, zero_pow_eq, mul_ite,
             mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_range, add_pos_iff, zero_lt_one,
             or_true, inf_le_iff]
-          exact Or.intro_left _ (NNRat.cast_le.2 <| hvrs1 p hrp0)
+          exact Or.intro_left _ (hvrs1 p hrp0)
     · have : s2 ≤ (v p (r p.z.1) * v p (b p.z.1) ^ (repPoly hr).natDegree) :=
         (v p).map_pow .. ▸ Pi.pow_apply b (repPoly hr).natDegree _ ▸ (v p).map_mul .. ▸
           Pi.mul_apply r .. ▸ hvbrs2 p (Pi.mul_apply r .. ▸ Pi.pow_apply b (repPoly hr).natDegree _
             ▸ mul_ne_zero hrp (pow_ne_zero _ hbp))
       have : s2 ≤ v p (r p.z.1) :=
-        this.trans <| mul_le_of_le_one_right (v p (r p.z.1)).cast_nonneg <|
-          pow_le_one₀ (v p (b p.z.1)).cast_nonneg <| NNRat.cast_le_one.2 <|
-            hAv.forall_le_of_ne p b hb hbp
-      exact inf_le_of_right_le (NNRat.cast_le.2 this)
+        this.trans <| mul_le_of_le_one_right (WithZero.zero_le _)
+          (pow_le_one₀ (WithZero.zero_le _) (hAv.forall_le_of_ne p b hb hbp))
+      exact inf_le_of_right_le this
 
 lemma closureInsertDiv_isIndex_of_forall_map_apply_le_of_forall_ne_zero
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (hAv : hA.isIndex v) {a b : Π x : X, i x}
-    (ha : a ∈ A) (hb : b ∈ A) (hab : ∀ x : X, b x = 0 → a x = 0)
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v)
+    {a b : Π x : X, i x} (ha : a ∈ A) (hb : b ∈ A) (hab : ∀ x : X, b x = 0 → a x = 0)
     (h1 : ∀ p : σ(X), a p.z.1 ≠ 0 → v p (a p.z.1) ≤ v p (b p.z.1))
     (h2 : ∀ p : σ(X), a p.z.1 ≠ 0 → v p (a p.z.1) = v p (b p.z.1) → b p.z.2 ≠ 0) :
     (hAv.closureInsertDiv ha hb hab h1 h2).isIndex v where
-  forall_exists_of_ne_zero p a hap := hAv.forall_exists_of_ne_zero p a hap
   forall_le_of_ne _ _ hr hrp := map_apply_le_one_of_mem_closure_insert_div_of_forall_map_apply_le
     hAv hab hr hrp h1
   forall_iff_of_ne _ _ hr hrp :=
@@ -780,9 +776,9 @@ lemma closureInsertDiv_isIndex_of_forall_map_apply_le_of_forall_ne_zero
 to induce a `v`-extension of the original spring. -/
 lemma forall_map_apply_le_and_forall_apply_ne_zero_iff_exists_isIndex
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (hAv : hA.isIndex v) {a b : Π x : X, i x}
-    (ha : a ∈ A) (hb : b ∈ A) (hab : ∀ x : X, b x = 0 → a x = 0) :
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v)
+    {a b : Π x : X, i x} (ha : a ∈ A) (hb : b ∈ A) (hab : ∀ x : X, b x = 0 → a x = 0) :
     (∀ p : σ(X), a p.z.1 ≠ 0 → v p (a p.z.1) ≤ v p (b p.z.1) ∧
       (v p (a p.z.1) = v p (b p.z.1) → b p.z.2 ≠ 0)) ↔
         ∃ hAab : SpringLike' (closure (A.carrier.insert (a / b))), hAab.isIndex v := by
@@ -793,12 +789,11 @@ lemma forall_map_apply_le_and_forall_apply_ne_zero_iff_exists_isIndex
   · exact ⟨p.map_apply_le_of_pi_valuation_of_v_extension hab hap hAabv, fun hvpab =>
       p.apply_ne_zero_of_pi_valuation_of_v_extension_of_map_apply_eq hab hap hAabv hvpab⟩
 
-lemma exists_isIndex_iff_exists_isIndex_of_subset
-    {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A B : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} {hB : SpringLike' B} (hAB : A.carrier ⊆ B.carrier)
-    (hAv : hA.isIndex v) (hBv : hB.isIndex v) {a b : Π x : X, i x} (ha : a ∈ A) (hb : b ∈ A)
-    (hab : ∀ x : X, b x = 0 → a x = 0) :
+lemma exists_isIndex_iff_exists_isIndex_of_subset {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A B : Subring (Π x : X, i x)} {hA : SpringLike' A} {hB : SpringLike' B}
+    (hAB : A.carrier ⊆ B.carrier) (hAv : hA.isIndex v) (hBv : hB.isIndex v) {a b : Π x : X, i x}
+    (ha : a ∈ A) (hb : b ∈ A) (hab : ∀ x : X, b x = 0 → a x = 0) :
     (∃ hAab : SpringLike' (closure (A.carrier.insert (a / b))), hAab.isIndex v) ↔
       (∃ hBab : SpringLike' (closure (B.carrier.insert (a / b))), hBab.isIndex v) :=
   ⟨fun ⟨hAab, hAabv⟩ =>
@@ -813,7 +808,7 @@ lemma exists_isIndex_iff_exists_isIndex_of_subset
 open Classical in
 lemma exists_isIndex_of_forall_springLike'_closure_insert_div_of_forall_isIndex
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))} {A : Subring (Π x : X, i x)}
     {hA : SpringLike' A} (hAv : hA.isIndex v) {S : Finset ((Π x : X, i x) × (Π x : X, i x))}
     (hSA : ∀ s ∈ S, s.1 ∈ A ∧ s.2 ∈ A) (hSX : ∀ s ∈ S, ∀ x : X, s.2 x = 0 → s.1 x = 0)
     {F : Π s : S, SpringLike' (closure (A.carrier.insert (s.1.1 / s.1.2)))}
@@ -868,7 +863,7 @@ lemma exists_isIndex_of_forall_springLike'_closure_insert_div_of_forall_isIndex
 open Classical in
 lemma exists_isIndex_of_forall_exist_eq_and_mem_and_mem_and_forall_imp_and_exists_isIndex
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))} {A : Subring (Π x : X, i x)}
     {hA : SpringLike' A} (hAv : hA.isIndex v) {F : Finset (Π x : X, i x)}
     (h : ∀ f ∈ F, ∃ a b, f = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
       (∃ hAf : SpringLike' (closure (A.carrier.insert f)), hAf.isIndex v)) :
@@ -937,7 +932,7 @@ lemma Subring.exists_finset_subset_and_mem_closure_union_of_mem_closure_union {R
 
 lemma exists_eval_map_eq_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
     {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))} {r : Π x : X, i x}
     (hr : r ∈ Subring.closure (A.carrier ∪
       { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
@@ -979,7 +974,7 @@ such that evaluating the `p` by assigning `a / b` to the variable indexed by `(a
 This definition chooses such a finite set `F`. -/
 noncomputable def RepFinset {X : Type*} [TopologicalSpace X]
     {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))} {r : Π x : X, i x}
     (hr : r ∈ Subring.closure (A.carrier ∪
       { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
@@ -988,7 +983,7 @@ noncomputable def RepFinset {X : Type*} [TopologicalSpace X]
 
 lemma forall_mem_and_mem_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
     {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))} {r : Π x : X, i x}
     (hr : r ∈ Subring.closure (A.carrier ∪
       { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
@@ -998,7 +993,7 @@ lemma forall_mem_and_mem_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
 
 lemma forall_forall_imp_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
     {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))} {r : Π x : X, i x}
     (hr : r ∈ Subring.closure (A.carrier ∪
       { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
@@ -1007,7 +1002,7 @@ lemma forall_forall_imp_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
 
 lemma forall_exists_isIndex_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
     {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))} {r : Π x : X, i x}
     (hr : r ∈ Subring.closure (A.carrier ∪
       { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
@@ -1023,7 +1018,7 @@ such that evaluating the `p` by assigning `a / b` to the variable indexed by `(a
 This definition chooses such a multivariate polynomial `p`. -/
 noncomputable def RepMvPoly {X : Type*} [TopologicalSpace X]
     {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))} {r : Π x : X, i x}
     (hr : r ∈ Subring.closure (A.carrier ∪
       { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
@@ -1032,7 +1027,7 @@ noncomputable def RepMvPoly {X : Type*} [TopologicalSpace X]
 
 lemma map_repMvPoly_eval_eq_of_mem_exists_isIndex {X : Type*} [TopologicalSpace X]
     {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {r : Π x : X, i x}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))} {r : Π x : X, i x}
     (hr : r ∈ Subring.closure (A.carrier ∪
       { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (Subring.closure (A.carrier.insert c)), hAc.isIndex v })) :
@@ -1041,8 +1036,8 @@ lemma map_repMvPoly_eval_eq_of_mem_exists_isIndex {X : Type*} [TopologicalSpace 
 
 lemma SpringLike'.isIndex.exists_springLike'_closure_union_isIndex
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (hAv : hA.isIndex v) :
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) :
     ∃ h : SpringLike' (closure (A.carrier ∪
       { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (closure (A.carrier.insert c)), hAc.isIndex v })),
@@ -1064,7 +1059,6 @@ lemma SpringLike'.isIndex.exists_springLike'_closure_union_isIndex
         (hXA4 (fun f hfF => hXA2 c hcA hfF)).forall_isOpen c (hXA3 c hcA)) hA.isTopologicalBasis
       (fun U ⟨a, haA, haU⟩ => ⟨a, mem_closure_of_mem <| Or.intro_left _ haA, haU⟩) }
   exact {
-    forall_exists_of_ne_zero := fun p a hap => hAv.forall_exists_of_ne_zero p a hap
     forall_le_of_ne := fun p a haA hap =>
       (hXAv (fun f hfF => hXA2 a haA hfF)).forall_le_of_ne p a (hXA3 a haA) hap
     forall_iff_of_ne := fun p a haA hap =>
@@ -1072,19 +1066,17 @@ lemma SpringLike'.isIndex.exists_springLike'_closure_union_isIndex
     forall_exists_le := fun a haA =>
       (hXAv (fun f hfF => hXA2 a haA hfF)).forall_exists_le a (hXA3 a haA) }
 
-lemma SpringLike'.isIndex.springLike'ClosureUnion
-    {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (hAv : hA.isIndex v) :
+lemma SpringLike'.isIndex.springLike'ClosureUnion {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) :
     SpringLike' (closure (A.carrier ∪
       { c : Π x : X, i x | ∃ a b, c = a / b ∧ a ∈ A ∧ b ∈ A ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (closure (A.carrier.insert c)), hAc.isIndex v })) :=
   hAv.exists_springLike'_closure_union_isIndex.choose
 
-lemma SpringLike'.isIndex.closureUnionIsIndex
-    {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (hAv : hA.isIndex v) :
+lemma SpringLike'.isIndex.closureUnionIsIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) :
     hAv.springLike'ClosureUnion.isIndex v :=
   hAv.exists_springLike'_closure_union_isIndex.choose_spec
 
@@ -1094,22 +1086,22 @@ subring generated by `IndExtForV v A n` together with all quotients `a / b` such
 belong to `IndExtForV v A n`, `z(b) ⊆ z(a)`, and adjoining `a / b` gives a spring extension on
 which `v` is still an index. -/
 def IndExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    (v : Π p : σ(X), Valuation (i p.z.1) NNRat) (A : Subring (Π x : X, i x)) :
-    ℕ → Subring (Π x : X, i x)
+    (v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ)))
+    (A : Subring (Π x : X, i x)) : ℕ → Subring (Π x : X, i x)
   | 0 => A
   | n + 1 => closure ((IndExtForV v A n).carrier ∪
       { c : Π x : X, i x | ∃ a b, c = a / b ∧
         a ∈ IndExtForV v A n ∧ b ∈ IndExtForV v A n ∧ (∀ x : X, b x = 0 → a x = 0) ∧
         ∃ hAc : SpringLike' (closure ((IndExtForV v A n).carrier.insert c)), hAc.isIndex v })
 
-lemma mem_indExtForV_succ_of_mem_indExtForV {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+lemma mem_indExtForV_succ_of_mem_indExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {a : Π x : X, i x} {n : ℕ} (han : a ∈ IndExtForV v A n) :
     a ∈ IndExtForV v A (n + 1) :=
   mem_closure_of_mem <| (IndExtForV v A n).carrier.mem_union_left _ han
 
-lemma mem_indExtForV_add_of_mem_indExtForV {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+lemma mem_indExtForV_add_of_mem_indExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {a : Π x : X, i x} {m : ℕ} (n : ℕ) (ham : a ∈ IndExtForV v A m) :
     a ∈ IndExtForV v A (m + n) := by
   induction n with
@@ -1117,14 +1109,14 @@ lemma mem_indExtForV_add_of_mem_indExtForV {X : Type*} [TopologicalSpace X]
   | succ n hn =>
       exact add_assoc m n 1 ▸ mem_indExtForV_succ_of_mem_indExtForV hn
 
-lemma mem_indExtForV_add_of_mem_indExtForV' {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+lemma mem_indExtForV_add_of_mem_indExtForV' {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {a : Π x : X, i x} (m : ℕ) {n : ℕ} (han : a ∈ IndExtForV v A n) :
     a ∈ IndExtForV v A (m + n) :=
   add_comm m n ▸ mem_indExtForV_add_of_mem_indExtForV m han
 
-lemma mem_indExtForV_of_le_of_mem_indExtForV {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+lemma mem_indExtForV_of_le_of_mem_indExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {a : Π x : X, i x} {m n : ℕ} (hmn : m ≤ n)
     (ham : a ∈ IndExtForV v A m) : a ∈ IndExtForV v A n :=
   m.add_sub_of_le hmn ▸ mem_indExtForV_add_of_mem_indExtForV (n - m) ham
@@ -1133,10 +1125,9 @@ namespace SpringLike'.isIndex
 
 /-- For every `n : ℕ`, the subring `IndExtForV v A n` induces a `v`-extension of the original
 spring. -/
-lemma exists_springLike'_indExtForV_isIndex
-    {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (hAv : hA.isIndex v) (n : ℕ) :
+lemma exists_springLike'_indExtForV_isIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) (n : ℕ) :
     ∃ hAn : SpringLike' (IndExtForV v A n), hAn.isIndex v := by
   induction n with
   | zero => exact ⟨hA, hAv⟩
@@ -1145,13 +1136,13 @@ lemma exists_springLike'_indExtForV_isIndex
       exact hAnv.exists_springLike'_closure_union_isIndex
 
 lemma indExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) (n : ℕ) :
     SpringLike' (IndExtForV v A n) :=
   (hAv.exists_springLike'_indExtForV_isIndex n).choose
 
 lemma indExtForVIsIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) (n : ℕ) :
     (hAv.indExtForV n).isIndex v :=
   (hAv.exists_springLike'_indExtForV_isIndex n).choose_spec
@@ -1159,7 +1150,7 @@ lemma indExtForVIsIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
 end SpringLike'.isIndex
 
 lemma IndExtForV.subset_of_le {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) NNRat)
+    [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ)))
     (A : Subring (Π x : X, i x)) {m n : ℕ} (hmn : m ≤ n) :
     (IndExtForV v A m).carrier ⊆ (IndExtForV v A n).carrier :=
   Nat.le_induction (subset_of_eq rfl) (fun _ _ hAmnv =>
@@ -1168,12 +1159,12 @@ lemma IndExtForV.subset_of_le {X : Type*} [TopologicalSpace X] {i : X → Type*}
 /-- The underlying ring of Hochster's extension `M(A, v)`. Mathematically, `ISupExtForV v A` is the
 union of the increasing sequence of subrings `IndExtForV v A n`. -/
 def ISupExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    (v : Π p : σ(X), Valuation (i p.z.1) NNRat) (A : Subring (Π x : X, i x)) :
-    Subring (Π x : X, i x) :=
+    (v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ)))
+    (A : Subring (Π x : X, i x)) : Subring (Π x : X, i x) :=
   iSup fun n => IndExtForV v A n
 
 lemma mem_iSupExtForV_iff {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) NNRat)
+    [(x : X) → Field (i x)] (v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ)))
     (A : Subring (Π x : X, i x)) (r : Π x : X, i x) :
     r ∈ ISupExtForV v A ↔ ∃ n, r ∈ IndExtForV v A n :=
   mem_iSup_of_directed fun m n =>
@@ -1185,8 +1176,8 @@ namespace SpringLike'.isIndex
 /-- The subring `ISupExtForV v A` induces a `v`-extension of the original spring. -/
 lemma exists_springLike'_iSupExtForV_isIndex
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (hAv : hA.isIndex v) :
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) :
     ∃ hA : SpringLike' (ISupExtForV v A), hA.isIndex v := by
   choose hAX hAXv using fun r => (mem_iSupExtForV_iff v A r).1
   choose hAn hAnv using hAv.exists_springLike'_indExtForV_isIndex
@@ -1199,7 +1190,6 @@ lemma exists_springLike'_iSupExtForV_isIndex
       hA.isTopologicalBasis (fun U ⟨r, hrA, hrU⟩ => ⟨r, (mem_iSupExtForV_iff v A r).2 ⟨0, hrA⟩, hrU⟩)
   }
   exact {
-    forall_exists_of_ne_zero := fun p a hap => hAv.forall_exists_of_ne_zero p a hap
     forall_le_of_ne := fun p r hrA hrp => (hAnv <| hAX r hrA).forall_le_of_ne p r (hAXv r hrA) hrp
     forall_iff_of_ne := fun p r hrA hrp => (hAnv <| hAX r hrA).forall_iff_of_ne p r (hAXv r hrA) hrp
     forall_exists_le := fun r hrA => (hAnv <| hAX r hrA).forall_exists_le r <| hAXv r hrA }
@@ -1207,21 +1197,21 @@ lemma exists_springLike'_iSupExtForV_isIndex
 /-- `SpringLike'.isIndex.iSupExtForV hAv` is defined as
 `hAv.exists_springLike'_iSupExtForV_isIndex.choose`. -/
 lemma iSupExtForV {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) :
     SpringLike' (ISupExtForV v A) :=
   hAv.exists_springLike'_iSupExtForV_isIndex.choose
 
 lemma iSupExtForVIsIndex {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v) :
     hAv.iSupExtForV.isIndex v :=
   hAv.exists_springLike'_iSupExtForV_isIndex.choose_spec
 
 /-- This is Hochster's Proposition 1. For elements `a` and `b` of the underlying ring of `M(A, v)`,
 if `z(b) ⊆ z(a)`, then `a` belongs to the radical of the ideal generated by `b`. -/
-lemma mem_radical_span_singleton_of_forall_imp {X : Type*} [TopologicalSpace X]
-    {i : X → Type*} [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+lemma mem_radical_span_singleton_of_forall_imp {X : Type*} [TopologicalSpace X] {i : X → Type*}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (hAv : hA.isIndex v)
     {a b : ISupExtForV v A} (hXab : ∀ x : X, b.1 x = 0 → a.1 x = 0) :
     a ∈ (Ideal.span {b}).radical := by
@@ -1237,13 +1227,21 @@ lemma mem_radical_span_singleton_of_forall_imp {X : Type*} [TopologicalSpace X]
       ∃ N > 0, ∀ p : σ(X), a.1 p.z.1 ≠ 0 → v p (a.1 p.z.1) ≠ 1 → v p ((a.1 ^ N) p.z.1) < q := by
     by_cases hσX : Nonempty σ(X)
     · simp only [Pi.pow_apply, map_pow]
-      obtain ⟨N, hNq⟩ := exists_pow_lt_of_lt_one hq one_half_lt_one
-      refine ⟨N + 1, N.zero_lt_succ, fun p hap hvpa => ?_⟩
-      · have : v p (a.1 p.z.1) ^ N < q := lt_of_le_of_lt
-          (pow_le_pow_left' (hAmnv.map_apply_le_of_apply_ne_zero_of_map_apply_ne_one
-            hAamnv hap hvpa) N) hNq
-        exact lt_of_le_of_lt (pow_add (v p _) N 1 ▸ mul_le_of_le_one_right (zero_le _)
-          ((pow_one (v p _)).symm ▸ hAmnv.forall_le_of_ne p a.1 hAamnv hap)) this
+      obtain ⟨t, htq⟩ := WithZero.ne_zero_iff_exists.1 (ne_of_gt hq)
+      have : Multiplicative.ofAdd (-1 : ℤ) < 1 := compareOfLessAndEq_eq_lt.1 rfl
+      obtain ⟨N, hNt⟩ := exists_pow_lt this t
+      refine htq ▸ ⟨N + 1, N.zero_lt_succ, fun p h1 h2 => ?_⟩
+      calc
+      v p (a.1 p.z.1) ^ (N + 1) ≤ Multiplicative.ofAdd (-1 : ℤ) ^ (N + 1) :=
+        pow_le_pow_left' (map_apply_le_of_apply_ne_zero_of_map_apply_ne_one hAamnv h1 h2 hAmnv)
+          (N + 1)
+      _ ≤ Multiplicative.ofAdd (-1 : ℤ) ^ N := by
+        simp only [ofAdd_neg, WithZero.coe_inv, pow_succ, inv_pos, WithZero.zero_lt_coe, pow_pos,
+          mul_le_iff_le_one_right]
+        exact right_eq_inf.1 rfl
+      _ < t := by
+        simp only [← WithZero.coe_pow, WithZero.coe_lt_coe]
+        exact hNt
     · exact ⟨1, Nat.one_pos, fun p => ((not_nonempty_iff.1 hσX).1 p).elim⟩
   have hANabmnv : ∃ hANabmn :
       SpringLike' (closure ((IndExtForV v A (max m n)).carrier.insert (a.1 ^ N / b.1))),
@@ -1262,7 +1260,7 @@ lemma mem_radical_span_singleton_of_forall_imp {X : Type*} [TopologicalSpace X]
         · have hvpb : v p (b.1 p.z.1) = 1 := (hAmnv.forall_iff_of_ne p b hAbmnv hbp).2 <|
             (not_imp_not.2 <| hXab p.z.2) ((hAmnv.forall_iff_of_ne p a hAamnv hap).1 hvpa)
           exact Pi.pow_apply a.1 N p.z.1 ▸ (v p).map_pow .. ▸ hvpa ▸ hvpb.symm ▸
-            (one_pow (M := NNRat) N).symm ▸ le_rfl
+            Std.IsPreorder.le_refl (1 ^ N)
         · exact le_of_lt <| lt_of_lt_of_le (hNXaqv p hap hvpa) (hXbqv p hbp)
   have hANabv : a.1 ^ N / b.1 ∈ ISupExtForV v A :=
     (mem_iSupExtForV_iff v A (a.1 ^ N / b.1)).2
@@ -1295,7 +1293,8 @@ lemma isIndHom.forall_ne_imp_le_of_isIndex {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
     {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
@@ -1309,7 +1308,8 @@ lemma isIndHom.forall_ne_imp_eq_imp_ne_of_isIndex {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
     {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
@@ -1325,7 +1325,8 @@ lemma isIndHom.springLike'ClosureInsertDiv {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
     {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
@@ -1338,7 +1339,8 @@ lemma isIndHom.closureInsertDivIsIndex {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
     {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
@@ -1463,7 +1465,8 @@ lemma isIndHom.map_eval_map_div_eq_map_eval_map_div {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     {H : hA.Hom hB} (hHvw : H.isIndHom v w) {a b : B}
     (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0) {p : Polynomial B} {pair : σ(X)}
     (hpab : (p.map H.h).eval (H.h a / H.h b) pair.z.1 ≠ 0) :
@@ -1576,7 +1579,8 @@ noncomputable def isIndHom.closureInsertDiv {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
     {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
@@ -1598,7 +1602,8 @@ lemma isIndHom.closureInsertDivIsIndHom {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {a b : B} (habY : ∀ y : Y, b.1 y = 0 → a.1 y = 0)
     {hBab : SpringLike' (closure (B.carrier.insert (a.1 / b.1)))} (hBabw : hBab.isIndex w) :
@@ -1626,8 +1631,9 @@ lemma exists_eq_and_exists_eval_map_eq_eval_map {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {w : Π q : σ(Y), Valuation (j q.z.1) NNRat} (hBw : hB.isIndex w) (H : hA.Hom hB)
-    {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))} {n : ℕ} (hFn : F.card = n + 1) (f : F)
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
+    (hBw : hB.isIndex w) (H : hA.Hom hB) {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
+    {n : ℕ} (hFn : F.card = n + 1) (f : F)
     (hF : ∀ g ∈ F, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
       (∃ hBg : SpringLike' (closure (B.carrier.insert (g.1 / g.2))), hBg.isIndex w))
     (p : MvPolynomial F B) :
@@ -1703,7 +1709,8 @@ lemma isIndHom.eval_map_apply_eq_zero_iff_eval_map_apply_eq_zero {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
     (hF : ∀ g ∈ F, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
@@ -1744,7 +1751,8 @@ lemma isIndHom.eval_map_eq_zero_of_eval_map_eq_zero {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
     (hF : ∀ g ∈ F, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
@@ -1759,7 +1767,8 @@ lemma isIndHom.eval_map_eq_of_eval_map_eq {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
     (hF : ∀ g ∈ F, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
@@ -1779,7 +1788,8 @@ lemma isIndHom.eval_map_eq_of_eval_map_eq' {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {F G : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
     (hF : ∀ f ∈ F, (f.1 ∈ B) ∧ (f.2 ∈ B) ∧ (∀ y : Y, f.2 y = 0 → f.1 y = 0) ∧
@@ -1808,7 +1818,8 @@ lemma isIndHom.map_eval_map_eq_map_eval_map {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {F : Finset ((Π y : Y, j y) × (Π y : Y, j y))}
     (hF : ∀ g ∈ F, (g.1 ∈ B) ∧ (g.2 ∈ B) ∧ (∀ y : Y, g.2 y = 0 → g.1 y = 0) ∧
@@ -1859,7 +1870,8 @@ noncomputable def isIndHom.closureUnionRingHom {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
     Subring.closure (B.carrier ∪
       { c : Π y : Y, j y | ∃ a b, c = a / b ∧ a ∈ B ∧ b ∈ B ∧ (∀ y : Y, b y = 0 → a y = 0) ∧
@@ -1935,7 +1947,8 @@ lemma isIndHom.closureUnionRingHom_map_eq_map {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {b : Π y : Y, j y} (hb1 : b ∈ B)
     (hb2 : b ∈ Subring.closure (B.carrier ∪
@@ -1959,7 +1972,8 @@ noncomputable def isIndHom.closureUnion {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
     hAv.springLike'ClosureUnion.Hom hBw.springLike'ClosureUnion where
   f := H.f
@@ -1994,7 +2008,8 @@ lemma isIndHom.closureUnionIsIndHom {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
     (hHvw.closureUnion hAv hBw).isIndHom v w :=
   fun b _ hbp => map_repMvPoly_eval_eq_of_mem_exists_isIndex b.2 ▸
@@ -2008,7 +2023,8 @@ noncomputable def isIndHom.indExtForVIsIndHom {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
     (n : ℕ) → { G : (hAv.indExtForV n).Hom (hBw.indExtForV n) // G.f = H.f ∧ G.isIndHom v w }
   | 0 => ⟨H, rfl, hHvw⟩
@@ -2031,7 +2047,8 @@ lemma isIndHom.indExtForVIsIndHom_zero_h {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
     (hHvw.indExtForVIsIndHom hAv hBw 0).1.h = H.h := rfl
 
@@ -2039,7 +2056,8 @@ lemma isIndHom.indExtForVIsIndHom_succ_h {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) (n : ℕ) :
     (hHvw.indExtForVIsIndHom hAv hBw (n + 1)).1.h =
       (hHvw.indExtForVIsIndHom hAv hBw n).2.2.closureUnionRingHom
@@ -2049,7 +2067,8 @@ lemma isIndHom.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_succ_h_map {X Y : 
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {b : Π y : Y, j y} {n : ℕ} (hbn1 : b ∈ IndExtForV w B n) (hbn2 : b ∈ IndExtForV w B (n + 1)) :
     (hHvw.indExtForVIsIndHom hAv hBw n).1.h ⟨b, hbn1⟩ =
@@ -2061,7 +2080,8 @@ lemma isIndHom.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_add_h_map {X Y : T
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {b : Π y : Y, j y} {m n : ℕ} (hbm : b ∈ IndExtForV w B m) (hbmn : b ∈ IndExtForV w B (m + n)) :
     (hHvw.indExtForVIsIndHom hAv hBw m).1.h ⟨b, hbm⟩ =
@@ -2079,7 +2099,8 @@ lemma isIndHom.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_add_h_map' {X Y : 
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {b : Π y : Y, j y} {m n : ℕ} (hbn : b ∈ IndExtForV w B n) (hbmn : b ∈ IndExtForV w B (m + n)) :
     (hHvw.indExtForVIsIndHom hAv hBw n).1.h ⟨b, hbn⟩ =
@@ -2100,7 +2121,8 @@ lemma isIndHom.indExtForVIsIndHom_h_map_eq_indExtForVIsIndHom_h_map {X Y : Type*
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w)
     {b : Π y : Y, j y} {m n : ℕ} (hbm : b ∈ IndExtForV w B m) (hbn : b ∈ IndExtForV w B n) :
     (hHvw.indExtForVIsIndHom hAv hBw m).1.h ⟨b, hbm⟩ =
@@ -2124,7 +2146,8 @@ noncomputable def isIndHom.iSupExtForVRingHom {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
     ISupExtForV w B →+* Π x : X, i x where
   toFun := fun b =>
@@ -2164,7 +2187,8 @@ noncomputable def isIndHom.iSupExtForV {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
     hAv.iSupExtForV.Hom hBw.iSupExtForV where
   f := H.f
@@ -2184,7 +2208,8 @@ lemma isIndHom.iSupExtForVIsIndHom {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {i : X → Type*} {j : Y → Type*}
     [(x : X) → Field (i x)] [(y : Y) → Field (j y)] {A : Subring (Π x : X, i x)}
     {B : Subring (Π y : Y, j y)} {hA : SpringLike' A} {hB : SpringLike' B}
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {w : Π q : σ(Y), Valuation (j q.z.1) NNRat}
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {w : Π q : σ(Y), Valuation (j q.z.1) (WithZero (Multiplicative ℤ))}
     (hAv : hA.isIndex v) (hBw : hB.isIndex w) {H : hA.Hom hB} (hHvw : H.isIndHom v w) :
     (hHvw.iSupExtForV hAv hBw).isIndHom v w := by
   intro b p hbp

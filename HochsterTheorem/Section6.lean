@@ -466,18 +466,20 @@ open Classical in
 /-- The function used to define the index on the spring constructed from a space with
 indeterminates. -/
 noncomputable def valuationFun (k : Type*) [Field k] {I : SWICat} (p : σ(I.X)) :
-    MvPolynomial I.E k → NNRat :=
+    MvPolynomial I.E k → WithZero (Multiplicative ℤ) :=
   fun P =>
     if hP : P.support.Nonempty then
-      (P.support.image fun m => ∏ e ∈ m.support, if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ m e).max'
-        (P.support.image_nonempty.2 hP)
+      (P.support.image fun m => ∏ e ∈ m.support,
+        if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(m e : ℤ))).max'
+          (P.support.image_nonempty.2 hP)
     else 0
 
 open Classical in
 lemma valuationFun_apply_of_support_nonempty {k : Type*} [Field k] {I : SWICat}
     (p : σ(I.X)) {P : MvPolynomial I.E k} (hP : P.support.Nonempty) :
     valuationFun k p P = (P.support.image fun m => ∏ e ∈ m.support,
-      if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ m e).max' (P.support.image_nonempty.2 hP) := by
+      if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(m e : ℤ))).max'
+        (P.support.image_nonempty.2 hP) := by
   simp [valuationFun, hP]
 
 lemma valuationFun_apply_zero (k : Type*) [Field k] {I : SWICat} (p : σ(I.X)) :
@@ -491,174 +493,214 @@ lemma valuationFun_apply_C {k : Type*} [Field k] (i : k) {I : SWICat} (p : σ(I.
   · exact hi.symm ▸ @C_0 k I.E _ ▸ valuationFun_apply_zero k p ▸ (if_pos rfl).symm
   · exact valuationFun_apply_of_support_nonempty p (support_nonempty.2 <| C_ne_zero.2 hi) ▸
       if_neg hi ▸ by
-      simp only [one_div, inv_pow, support_C i, if_neg hi, image_singleton, Finsupp.coe_zero,
-        Pi.zero_apply, pow_zero, inv_one, ite_self, prod_const_one, max'_singleton]
+      simp only [ofAdd_neg, support_C i, hi, reduceIte, image_singleton, CharP.cast_eq_zero,
+        ofAdd_zero, inv_one, ite_self, prod_const_one, max'_singleton, ← WithZero.coe_one]
 
 open Classical in
 lemma valuationFun_apply_X (k : Type*) [Field k] {I : SWICat} (e : I.E) (p : σ(I.X)) :
-    valuationFun k p (MvPolynomial.X e) = if p.z.2 ∈ I.g e then 1 else 1 / 2 := by
+    valuationFun k p (MvPolynomial.X e) =
+      if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-1 : ℤ) := by
   refine valuationFun_apply_of_support_nonempty p
     (support_nonempty.2 <| @X_ne_zero k I.E _ _ e) ▸ ?_
   . have : (Finsupp.single e 1).support = {e} := by
       ext d
       exact (Finsupp.mem_support_single d e 1).trans
         ⟨fun ⟨hde, h⟩ => mem_singleton.2 hde, fun hde => ⟨mem_singleton.1 hde, one_ne_zero⟩⟩
-    simp only [support_X, image_singleton, max'_singleton, Finsupp.single_apply, this, pow_one,
-      prod_singleton, reduceIte]
+    simp only [support_X, image_singleton, this, Finsupp.single_apply, Nat.cast_one,
+      prod_singleton, reduceIte, max'_singleton]
 
 open Classical in
 lemma valuationFun_apply_monomial {k : Type*} [Field k]
     (i : k) {I : SWICat} (p : σ(I.X)) (m : I.E →₀ ℕ) :
     valuationFun k p (monomial m i) =
-      if i = 0 then 0 else ∏ e ∈ m.support, if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ m e := by
+      if i = 0 then (0 : WithZero (Multiplicative ℤ)) else ∏ e ∈ m.support,
+        if p.z.2 ∈ I.g e then 1 else @Multiplicative.ofAdd ℤ (-(m e : ℤ)) := by
   by_cases hi : i = 0
   · simpa only [hi, monomial_zero] using valuationFun_apply_zero k p
-  · simp only [valuationFun, support_monomial, hi, reduceIte, singleton_nonempty, reduceDIte,
-      image_singleton, max'_singleton]
+  · simp only [valuationFun, support_monomial, hi, reduceIte, singleton_nonempty, image_singleton,
+      max'_singleton, ← WithZero.coeMonoidHom_apply, map_prod]
+    grind
 
 open Classical in
 lemma prod_le_valuationFun_apply_of_mem_support {k : Type*} [Field k] {I : SWICat}
     (p : σ(I.X)) {P : MvPolynomial I.E k} {m : I.E →₀ ℕ} (hmP : m ∈ P.support) :
-    ∏ e ∈ m.support, (if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ m e)
+    ∏ e ∈ m.support, (if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(m e : ℤ)))
       ≤ valuationFun k p P := by
   have : P.support.Nonempty := ⟨m, hmP⟩
-  simp only [this, valuationFun]
+  simp only [valuationFun, this, reduceDIte, WithZero.coe_le_coe]
   exact le_max' _ _ <| mem_image.2 ⟨m, hmP, by congr⟩
 
-open Classical in
-lemma valuationFun_apply_eq_iff_of_support_nonempty {k : Type*} [Field k] {I : SWICat}
-    (p : σ(I.X)) {P : MvPolynomial I.E k} (hP : P.support.Nonempty) (r : NNRat) :
-    valuationFun k p P = r ↔
-    (∀ n ∈ P.support, (∏ e ∈ n.support, if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ n e) ≤ r) ∧
-      ∃ m ∈ P.support, ∏ e ∈ m.support, (if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ m e) = r := by
-  refine ⟨fun hPpr => ⟨fun n hnP => ?_, ?_⟩, fun ⟨hPpr, m, hmP, hmr⟩ => ?_⟩
-  · exact hPpr ▸ prod_le_valuationFun_apply_of_mem_support p hnP
-  · by_contra h
-    have : valuationFun k p P < r := by
-      refine valuationFun_apply_of_support_nonempty p hP ▸ (max'_lt_iff _ _).2 fun q hPq => ?_
-      · obtain ⟨m, hmP, hmpq⟩ := (mem_image ..).1 hPq
-        exact hmpq ▸ lt_of_le_of_ne (hPpr ▸ prod_le_valuationFun_apply_of_mem_support p hmP)
-          ((not_and.1 <| not_exists.1 h m) hmP)
-    exact (ne_of_lt this) hPpr
-  · refine valuationFun_apply_of_support_nonempty p hP ▸
-      (max'_eq_iff _ _ r).2 ⟨mem_image.2 ⟨m, hmP, by congr⟩, fun q hPqm => ?_⟩
-    · obtain ⟨n, hnP, hnpq⟩ := mem_image.1 hPqm
-      exact hnpq ▸ hPpr n hnP
+end SWICat
 
-lemma valuationFun_apply_eq_iff_of_support_nonempty' {k : Type*} [Field k] {I : SWICat}
-    (p : σ(I.X)) {P : MvPolynomial I.E k} (hP : P.support.Nonempty) (r : NNRat) :
+lemma WithZero.coe_max'_image_eq_iff {ι α : Type*} [LinearOrder α] {s : Finset ι}
+    {f : ι → α} (h : (s.image f).Nonempty) (r : WithZero α) :
+    (s.image f).max' h = r ↔ (∀ i ∈ s, f i ≤ r) ∧ ∃ i ∈ s, f i = r := by
+  refine ⟨fun hr => ⟨fun i hi => hr ▸ WithZero.coe_le_coe.2 (le_max' _ _ (mem_image_of_mem f hi)),
+    ?_⟩, fun ⟨h1, i, hi, hir⟩ => ?_⟩
+  · obtain ⟨i, hi, hfi⟩ := mem_image.1 ((s.image f).max'_mem h)
+    exact ⟨i, hi, hr ▸ congrArg _ hfi⟩
+  · subst hir
+    refine WithZero.coe_inj.2 <| le_antisymm ((max'_le_iff _ _).2 fun a ha => ?_)
+      (le_max' _ _ (mem_image_of_mem f hi))
+    obtain ⟨j, hj, rfl⟩ := mem_image.1 ha
+    exact WithZero.coe_le_coe.1 (h1 j hj)
+
+lemma WithZero.coe_max'_image_le_iff {ι α : Type*} [LinearOrder α] {s : Finset ι}
+    {f : ι → α} (h : (s.image f).Nonempty) (r : WithZero α) :
+    (s.image f).max' h ≤ r ↔ ∀ i ∈ s, f i ≤ r := by
+  refine ⟨fun hr i hi => (WithZero.coe_le_coe.2 (le_max' _ _ (mem_image_of_mem f hi))).trans hr,
+    fun h1 => ?_⟩
+  obtain ⟨i, hi, hfi⟩ := mem_image.1 ((s.image f).max'_mem h)
+  exact hfi ▸ h1 i hi
+
+lemma WithZero.coe_max'_image_lt_iff {ι α : Type*} [LinearOrder α] {s : Finset ι}
+    {f : ι → α} (h : (s.image f).Nonempty) (r : WithZero α) :
+    (s.image f).max' h < r ↔ ∀ i ∈ s, f i < r := by
+  refine ⟨fun hr i hi => (WithZero.coe_le_coe.2 (le_max' _ _ (mem_image_of_mem f hi))).trans_lt hr,
+    fun h1 => ?_⟩
+  obtain ⟨i, hi, hfi⟩ := mem_image.1 ((s.image f).max'_mem h)
+  exact hfi ▸ h1 i hi
+
+namespace SWICat
+
+open Classical in
+lemma valuationFun_apply_monomial_one (k : Type*) [Field k]
+    {I : SWICat} (p : σ(I.X)) (m : I.E →₀ ℕ) :
+    valuationFun k p (monomial m 1) =
+      ∏ e ∈ m.support, if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(m e : ℤ)) := by
+  simp only [valuationFun, support_monomial, one_ne_zero, reduceIte, singleton_nonempty,
+    reduceDIte, image_singleton, max'_singleton]
+
+open Classical in
+lemma valuationFun_apply_eq_iff_of_support_nonempty {k : Type*} [Field k]
+    {I : SWICat} (p : σ(I.X)) {P : MvPolynomial I.E k} (hP : P.support.Nonempty)
+    (r : WithZero (Multiplicative ℤ)) :
+    valuationFun k p P = r ↔
+    (∀ n ∈ P.support, (∏ e ∈ n.support,
+      if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(n e : ℤ))) ≤ r) ∧
+        ∃ m ∈ P.support, ∏ e ∈ m.support,
+          (if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(m e : ℤ))) = r := by
+  rw [valuationFun_apply_of_support_nonempty p hP]
+  exact WithZero.coe_max'_image_eq_iff _ r
+
+lemma valuationFun_apply_eq_iff_of_support_nonempty' {k : Type*} [Field k]
+    {I : SWICat} (p : σ(I.X)) {P : MvPolynomial I.E k} (hP : P.support.Nonempty)
+    (r : WithZero (Multiplicative ℤ)) :
     valuationFun k p P = r ↔
     (∀ n ∈ P.support, valuationFun k p (monomial n 1) ≤ r) ∧
       ∃ m ∈ P.support, valuationFun k p (monomial m 1) = r := by
-  simp only [valuationFun_apply_monomial, one_ne_zero]
+  simp only [valuationFun_apply_monomial_one]
   exact valuationFun_apply_eq_iff_of_support_nonempty p hP r
 
 open Classical in
 lemma valuationFun_apply_eq_iff_of_ne_zero {k : Type*} [Field k] {I : SWICat}
-    (p : σ(I.X)) (P : MvPolynomial I.E k) {r : NNRat} (hr : r ≠ 0) :
+    (p : σ(I.X)) (P : MvPolynomial I.E k) {r : WithZero (Multiplicative ℤ)} (hr : r ≠ 0) :
     valuationFun k p P = r ↔
-    (∀ n ∈ P.support, (∏ e ∈ n.support, if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ n e) ≤ r) ∧
-      ∃ m ∈ P.support, ∏ e ∈ m.support, (if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ m e) = r := by
+    (∀ n ∈ P.support, (∏ e ∈ n.support,
+      if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(n e : ℤ))) ≤ r) ∧
+        ∃ m ∈ P.support, ∏ e ∈ m.support,
+          (if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(m e : ℤ))) = r := by
   refine ⟨fun hPpr => ?_, fun h => ?_⟩
   · refine (valuationFun_apply_eq_iff_of_support_nonempty p ?_ r).1 hPpr
-    · exact support_nonempty.2 fun hP => hr <| hPpr ▸ hP ▸ valuationFun_apply_zero k p
+    exact support_nonempty.2 fun hP => hr <| hPpr ▸ hP ▸ valuationFun_apply_zero k p
   · refine (valuationFun_apply_eq_iff_of_support_nonempty p ?_ r).2 h
-    · obtain ⟨m, hmP, _⟩ := h.2
-      exact ⟨m, hmP⟩
+    obtain ⟨m, hmP, _⟩ := h.2
+    exact ⟨m, hmP⟩
 
 lemma valuationFun_apply_eq_iff_of_ne_zero' {k : Type*} [Field k] {I : SWICat}
-    (p : σ(I.X)) (P : MvPolynomial I.E k) {r : NNRat} (hr : r ≠ 0) :
+    (p : σ(I.X)) (P : MvPolynomial I.E k) {r : WithZero (Multiplicative ℤ)} (hr : r ≠ 0) :
     valuationFun k p P = r ↔
     (∀ n ∈ P.support, valuationFun k p (monomial n 1) ≤ r) ∧
       ∃ m ∈ P.support, valuationFun k p (monomial m 1) = r := by
-  simp only [valuationFun_apply_monomial, one_ne_zero]
+  simp only [valuationFun_apply_monomial_one]
   exact valuationFun_apply_eq_iff_of_ne_zero p P hr
 
-open Classical in
 lemma valuationFun_apply_eq_zero_iff {k : Type*} [Field k]
     {I : SWICat} (p : σ(I.X)) (P : MvPolynomial I.E k) :
     valuationFun k p P = 0 ↔ P = 0 := by
   refine ⟨fun hPp => ?_, fun hP => hP ▸ valuationFun_apply_zero k p⟩
-  · by_contra hP
-    obtain ⟨m, hmP⟩ := support_nonempty.2 hP
-    obtain ⟨e, hem, hemp⟩ := prod_eq_zero_iff.1
-      (eq_of_ge_of_le (((valuationFun_apply_eq_iff_of_support_nonempty p
-      (support_nonempty.2 hP) 0).1 hPp).1 m hmP) (zero_le _)).symm
-    have : (if p.z.2 ∈ I.g e then (1 : NNRat) else (1 / 2) ^ m e) ≠ 0 := by
-      by_cases hep : p.z.2 ∈ I.g e
-      · simp only [hep, reduceIte, ne_eq, one_ne_zero, not_false_eq_true]
-      · simp only [hep, reduceIte, one_div, ne_eq, inv_eq_zero, pow_eq_zero_iff',
-          OfNat.ofNat_ne_zero, false_and, not_false_eq_true]
-    exact this hemp
+  by_contra hP
+  rw [valuationFun_apply_of_support_nonempty p (support_nonempty.2 hP)] at hPp
+  exact WithZero.coe_ne_zero hPp
 
 open Classical in
-lemma valuationFun_apply_eq_of_forall_prod_eq {k : Type*} [Field k] {I : SWICat}
-    {p : σ(I.X)} {P : MvPolynomial I.E k} (hP : P.support.Nonempty) {r : NNRat}
-    (hPpr : ∀ m ∈ P.support, (∏ e ∈ m.support, if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ m e) = r) :
+lemma valuationFun_apply_eq_of_forall_prod_eq {k : Type*} [Field k]
+    {I : SWICat} {p : σ(I.X)} {P : MvPolynomial I.E k} (hP : P.support.Nonempty)
+    {r : WithZero (Multiplicative ℤ)}
+    (hPpr : ∀ m ∈ P.support, ∏ e ∈ m.support,
+      (if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(m e : ℤ))) = r) :
     valuationFun k p P = r := by
   refine (valuationFun_apply_eq_iff_of_support_nonempty p hP r).2
     ⟨fun n hnP => le_of_eq <| hPpr n hnP, ?_⟩
   · obtain ⟨m, hmP⟩ := hP
     exact ⟨m, hmP, hPpr m hmP⟩
 
-lemma valuationFun_apply_eq_of_forall_valuationFun_apply_eq {k : Type*} [Field k]
-    {I : SWICat} {p : σ(I.X)} {P : MvPolynomial I.E k} (hP : P.support.Nonempty)
-    {r : NNRat} (hPpr : ∀ m ∈ P.support, valuationFun k p (monomial m 1) = r) :
+lemma valuationFun_apply_eq_of_forall_valuationFun_apply_eq
+    {k : Type*} [Field k] {I : SWICat} {p : σ(I.X)} {P : MvPolynomial I.E k}
+    (hP : P.support.Nonempty) {r : WithZero (Multiplicative ℤ)}
+    (hPpr : ∀ m ∈ P.support, valuationFun k p (monomial m 1) = r) :
     valuationFun k p P = r :=
-  valuationFun_apply_eq_of_forall_prod_eq hP fun m hmP => hPpr m hmP ▸
-    valuationFun_apply_monomial (k := k) 1 p m ▸ by simp only [one_ne_zero, reduceIte]
+  valuationFun_apply_eq_of_forall_prod_eq hP fun m hmP =>
+    (valuationFun_apply_monomial_one k p m).symm.trans (hPpr m hmP)
 
 open Classical in
 lemma valuationFun_apply_le_iff_forall_prod_le {k : Type*} [Field k]
-    {I : SWICat} (p : σ(I.X)) (P : MvPolynomial I.E k) (r : NNRat) :
+    {I : SWICat} (p : σ(I.X)) (P : MvPolynomial I.E k) (r : WithZero (Multiplicative ℤ)) :
     valuationFun k p P ≤ r ↔
-    ∀ n ∈ P.support, (∏ e ∈ n.support, if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ n e) ≤ r := by
+    ∀ n ∈ P.support, (∏ e ∈ n.support,
+      if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(n e : ℤ))) ≤ r := by
   by_cases hP : P.support.Nonempty
-  · simp only [valuationFun, hP, reduceDIte, max'_le_iff, mem_image, forall_exists_index, and_imp,
-      forall_apply_eq_imp_iff₂]
-  · simp only [valuationFun, not_nonempty_iff_eq_empty.1 hP, notMem_empty, IsEmpty.forall_iff,
-      implies_true, Finset.not_nonempty_empty, reduceDIte, zero_le]
+  · rw [valuationFun_apply_of_support_nonempty p hP]
+    exact WithZero.coe_max'_image_le_iff _ r
+  · obtain rfl : P = 0 := not_not.1 (mt support_nonempty.2 hP)
+    simp only [valuationFun_apply_zero, MvPolynomial.support_zero, notMem_empty, IsEmpty.forall_iff,
+      implies_true, zero_le']
 
 lemma valuationFun_apply_le_iff_forall_valuationFun_apply_le {k : Type*}
-    [Field k] {I : SWICat} (p : σ(I.X)) (P : MvPolynomial I.E k) (r : NNRat) :
+    [Field k] {I : SWICat} (p : σ(I.X)) (P : MvPolynomial I.E k)
+    (r : WithZero (Multiplicative ℤ)) :
     valuationFun k p P ≤ r ↔
     ∀ n ∈ P.support, valuationFun k p (monomial n 1) ≤ r := by
-  simp only [valuationFun_apply_monomial, one_ne_zero]
+  simp only [valuationFun_apply_monomial_one]
   exact valuationFun_apply_le_iff_forall_prod_le p P r
 
 open Classical in
 lemma valuationFun_apply_lt_iff_forall_prod_lt_of_support_nonempty {k : Type*} [Field k]
-    {I : SWICat} (p : σ(I.X)) {P : MvPolynomial I.E k} (hP : P.support.Nonempty) (r : NNRat) :
+    {I : SWICat} (p : σ(I.X)) {P : MvPolynomial I.E k} (hP : P.support.Nonempty)
+    (r : WithZero (Multiplicative ℤ)) :
     valuationFun k p P < r ↔
-    ∀ n ∈ P.support, (∏ e ∈ n.support, if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ n e) < r :=
-  valuationFun_apply_of_support_nonempty p hP ▸ by
-    simp only [max'_lt_iff, mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+    ∀ n ∈ P.support, (∏ e ∈ n.support,
+      if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(n e : ℤ))) < r := by
+  rw [valuationFun_apply_of_support_nonempty p hP]
+  exact WithZero.coe_max'_image_lt_iff _ r
 
 lemma valuationFun_apply_lt_iff_forall_valuationFun_apply_lt_of_support_nonempty
     {k : Type*} [Field k] {I : SWICat} (p : σ(I.X)) {P : MvPolynomial I.E k}
-    (hP : P.support.Nonempty) (r : NNRat) :
+    (hP : P.support.Nonempty) (r : WithZero (Multiplicative ℤ)) :
     valuationFun k p P < r ↔
     ∀ n ∈ P.support, valuationFun k p (monomial n 1) < r := by
-  simp only [valuationFun_apply_monomial, one_ne_zero]
+  simp only [valuationFun_apply_monomial_one]
   exact valuationFun_apply_lt_iff_forall_prod_lt_of_support_nonempty p hP r
 
 open Classical in
-lemma valuationFun_apply_lt_iff_forall_prod_lt_of_ne_zero {k : Type*} [Field k]
-    {I : SWICat} (p : σ(I.X)) (P : MvPolynomial I.E k) {r : NNRat} (hr : r ≠ 0) :
+lemma valuationFun_apply_lt_iff_forall_prod_lt_of_ne_zero
+    {k : Type*} [Field k] {I : SWICat} (p : σ(I.X)) (P : MvPolynomial I.E k)
+    {r : WithZero (Multiplicative ℤ)} (hr : r ≠ 0) :
     valuationFun k p P < r ↔
-    ∀ n ∈ P.support, (∏ e ∈ n.support, if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ n e) < r := by
+    ∀ n ∈ P.support, (∏ e ∈ n.support,
+      if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(n e : ℤ))) < r := by
   by_cases hP : P.support.Nonempty
-  · simp only [valuationFun, hP, reduceDIte, max'_lt_iff, mem_image, forall_exists_index, and_imp,
-      forall_apply_eq_imp_iff₂]
-  · simp only [valuationFun, not_nonempty_iff_eq_empty.1 hP, notMem_empty, IsEmpty.forall_iff,
-      implies_true, iff_true]
-    exact pos_of_ne_zero hr
+  · exact valuationFun_apply_lt_iff_forall_prod_lt_of_support_nonempty p hP r
+  · obtain rfl : P = 0 := not_not.1 (mt support_nonempty.2 hP)
+    simp only [MvPolynomial.support_zero, notMem_empty, IsEmpty.forall_iff, implies_true, iff_true]
+    exact zero_lt_iff.2 hr
 
-lemma valuationFun_apply_lt_iff_forall_valuationFun_apply_lt_of_ne_zero {k : Type*}
-    [Field k] {I : SWICat} (p : σ(I.X)) (P : MvPolynomial I.E k) {r : NNRat} (hr : r ≠ 0) :
+lemma valuationFun_apply_lt_iff_forall_valuationFun_apply_lt_of_ne_zero
+    {k : Type*} [Field k] {I : SWICat} (p : σ(I.X)) (P : MvPolynomial I.E k)
+    {r : WithZero (Multiplicative ℤ)} (hr : r ≠ 0) :
     valuationFun k p P < r ↔
     ∀ n ∈ P.support, valuationFun k p (monomial n 1) < r := by
-  simp only [valuationFun_apply_monomial, one_ne_zero]
+  simp only [valuationFun_apply_monomial_one]
   exact valuationFun_apply_lt_iff_forall_prod_lt_of_ne_zero p P hr
 
 open Classical in
@@ -671,16 +713,16 @@ lemma valuationFun_apply_add_le_max {k : Type*} [Field k]
   · exact (prod_le_valuationFun_apply_of_mem_support p hnQ).trans (le_max_right ..)
 
 open Classical in
-lemma valuationFun_apply_add_eq_apply_of_lt {k : Type*} [Field k] {I : SWICat} (p : σ(I.X))
+lemma valuationFun_apply_add_eq_apply_of_lt {k : Type*} [Field k] {I : SWICat} {p : σ(I.X)}
     {P Q : MvPolynomial I.E k} (hPQ : valuationFun k p P < valuationFun k p Q) :
     valuationFun k p (P + Q) = valuationFun k p Q := by
   have hQ : Q.support.Nonempty :=
-    Q.support_nonempty.2 fun hQ => not_lt_zero <| (hQ ▸ valuationFun_apply_zero k p) ▸ hPQ
+    Q.support_nonempty.2 fun hQ => not_lt_zero' <| (hQ ▸ valuationFun_apply_zero k p) ▸ hPQ
   by_cases hP : P.support.Nonempty
   · obtain ⟨hpQ1, m, hmQ, hpQ2⟩ := (valuationFun_apply_eq_iff_of_support_nonempty p hQ _).1 rfl
     have : m ∈ (P + Q).support := mem_support_iff.2 <| coeff_add m P Q ▸ fun h => by
       have : m ∈ P.support := mem_support_iff.2 fun hmP =>
-        (mem_support_iff.1 hmQ) (zero_add (coeff m Q) ▸ hmP ▸ h)
+        mem_support_iff.1 hmQ (zero_add (coeff m Q) ▸ hmP ▸ h)
       exact not_le_of_gt hPQ <| hpQ2 ▸ prod_le_valuationFun_apply_of_mem_support p this
     refine (valuationFun_apply_eq_iff_of_support_nonempty p ⟨m, this⟩ _).2
       ⟨fun n hnPQ => ?_, ⟨m, this, hpQ2⟩⟩
@@ -690,8 +732,9 @@ lemma valuationFun_apply_add_eq_apply_of_lt {k : Type*} [Field k] {I : SWICat} (
   · exact (of_not_not <| (not_iff_not.2 support_nonempty).1 hP) ▸ (zero_add Q).symm ▸ rfl
 
 open Classical in
-lemma valuationFun_apply_eq_iff_exist_of_support_nonempty {k : Type*} [Field k] {I : SWICat}
-    (p : σ(I.X)) {P : MvPolynomial I.E k} (hP : P.support.Nonempty) (r : NNRat) :
+lemma valuationFun_apply_eq_iff_exist_of_support_nonempty {k : Type*} [Field k]
+    {I : SWICat} (p : σ(I.X)) {P : MvPolynomial I.E k} (hP : P.support.Nonempty)
+    (r : WithZero (Multiplicative ℤ)) :
     valuationFun k p P = r ↔
     ∃ Q R : MvPolynomial I.E k, P = Q + R ∧ valuationFun k p Q < r ∧
       R.support.Nonempty ∧ ∀ m ∈ R.support, valuationFun k p (monomial m 1) = r := by
@@ -725,11 +768,10 @@ lemma valuationFun_apply_eq_iff_exist_of_support_nonempty {k : Type*} [Field k] 
       exact lt_of_le_of_ne ((valuationFun_apply_le_iff_forall_valuationFun_apply_le p P _).1
         (le_of_eq hPpr) n hnP) hnpr
   · obtain ⟨m, hmP, hmpr⟩ := ((valuationFun_apply_eq_iff_of_support_nonempty p hP r).1 hPpr).2
-    exact this.symm ▸ ⟨m, mem_filter.2 ⟨hmP, valuationFun_apply_monomial (k := k) 1 p m ▸
-      if_neg (one_ne_zero (α := k)) ▸ hmpr⟩⟩
+    exact this.symm ▸ ⟨m, mem_filter.2 ⟨hmP, (valuationFun_apply_monomial_one k p m).trans hmpr⟩⟩
   · exact this.symm ▸ fun m hmPpr => (mem_filter.1 hmPpr).2
   · exact valuationFun_apply_eq_of_forall_valuationFun_apply_eq hR hRrp ▸
-      hPQR ▸ valuationFun_apply_add_eq_apply_of_lt p
+      hPQR ▸ valuationFun_apply_add_eq_apply_of_lt
         (valuationFun_apply_eq_of_forall_valuationFun_apply_eq hR hRrp ▸ hQpr)
 
 open Classical in
@@ -737,36 +779,27 @@ lemma valuationFun_apply_monomial_mul_monomial (k : Type*)
     [Field k] {I : SWICat} (p : σ(I.X)) (m n : I.E →₀ ℕ) :
     valuationFun k p (monomial (m + n) 1) =
     valuationFun k p (monomial m 1) * valuationFun k p (monomial n 1) := by
-  have h1 : (m + n).support = m.support \ n.support ∪ n.support := by
-    ext e
-    simp only [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply, ne_eq, Nat.add_eq_zero_iff,
-      not_and, sdiff_union_self_eq_union, mem_union]
-    exact imp_iff_not_or
-  have h2 : ∏ e ∈ m.support \ n.support, (if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ (m e + n e)) =
-      ∏ e ∈ m.support \ n.support, (if p.z.2 ∈ I.g e then (1 : NNRat) else (1 / 2) ^ m e) :=
-    prod_congr rfl fun e hemn => by
-      rw [Finsupp.notMem_support_iff.1 (mem_sdiff.1 hemn).2, add_zero]
-  have h3 : ∏ e ∈ n.support \ m.support, (if p.z.2 ∈ I.g e then 1 else (1 / 2) ^ (m e + n e)) =
-      ∏ e ∈ n.support \ m.support, (if p.z.2 ∈ I.g e then (1 : NNRat) else (1 / 2) ^ n e) :=
-    prod_congr rfl fun e hemn => by
-      rw [Finsupp.notMem_support_iff.1 (mem_sdiff.1 hemn).2, zero_add]
-  simp only [valuationFun_apply_monomial, one_ne_zero, reduceIte, Finsupp.coe_add, Pi.add_apply]
-  rw [← sdiff_union_inter m.support n.support, prod_union (disjoint_sdiff_inter ..), mul_assoc, h1,
-    prod_union sdiff_disjoint, h2]
-  refine mul_eq_mul_left_iff.2 <| Or.intro_left _ ?_
-  · nth_rw 1 3 [← sdiff_union_inter n.support m.support]
-    rw [prod_union (disjoint_sdiff_inter ..), prod_union (disjoint_sdiff_inter ..),
-      n.support.inter_comm, h3, mul_comm (∏ x ∈ m.support ∩ n.support, _), mul_assoc]
-    refine mul_eq_mul_left_iff.2 <| Or.intro_left _ <| (prod_mul_distrib (M := NNRat)).symm ▸
-      prod_congr rfl fun e hemn => ?_
-    · by_cases hep : p.z.2 ∈ I.g e
-      · simp only [hep, reduceIte, mul_one]
-      · simp only [hep, reduceIte, pow_add, add_comm (m e)]
+  have : ∀ l : I.E →₀ ℕ, l.support ⊆ (m + n).support →
+      ∏ e ∈ l.support, (if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(l e : ℤ))) =
+      ∏ e ∈ (m + n).support, (if p.z.2 ∈ I.g e then 1 else Multiplicative.ofAdd (-(l e : ℤ))) :=
+    fun l hl => prod_subset hl fun e _ he => by
+      simp only [Finsupp.notMem_support_iff.1 he, CharP.cast_eq_zero, neg_zero, ofAdd_zero,
+        ite_self]
+  simp only [valuationFun_apply_monomial_one, ← WithZero.coe_mul, WithZero.coe_inj]
+  rw [this m, this n, ← prod_mul_distrib]
+  · refine prod_congr rfl fun e _ => ?_
+    split_ifs <;> simp [mul_comm]
+  · intro e
+    simp only [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply]
+    omega
+  · intro e
+    simp only [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply]
+    omega
 
 open Classical in
 lemma valuationFun_apply_mul_eq_of_forall_of_forall {k : Type*}
-    [Field k] {I : SWICat} (p : σ(I.X)) {P Q : MvPolynomial I.E k}
-    (hP : P.support.Nonempty) (hQ : Q.support.Nonempty) {r s : NNRat}
+    [Field k] {I : SWICat} {p : σ(I.X)} {P Q : MvPolynomial I.E k}
+    (hP : P.support.Nonempty) (hQ : Q.support.Nonempty) {r s : WithZero (Multiplicative ℤ)}
     (hPpr : ∀ m ∈ P.support, valuationFun k p (monomial m 1) = r)
     (hQps : ∀ m ∈ Q.support, valuationFun k p (monomial m 1) = s) :
     valuationFun k p (P * Q) = r * s := by
@@ -780,12 +813,11 @@ open Classical in
 lemma valuationFun_apply_mul_le_mul {k : Type*} [Field k]
     {I : SWICat} (p : σ(I.X)) (P Q : MvPolynomial I.E k) :
     valuationFun k p (P * Q) ≤ valuationFun k p P * valuationFun k p Q := by
-  refine (valuationFun_apply_le_iff_forall_prod_le p (P * Q) _).2 fun n hnPQ => ?_
-  · obtain ⟨l, hlP, m, hmQ, hlmn⟩ := mem_add.1 <| P.support_mul Q hnPQ
-    refine hlmn ▸ (if_neg (one_ne_zero (α := k)) ▸ valuationFun_apply_monomial (k := k) 1 p _ ▸
-      valuationFun_apply_monomial_mul_monomial k p l m) ▸ mul_le_mul ?_ ?_ (zero_le _) (zero_le _)
-    · exact (valuationFun_apply_le_iff_forall_valuationFun_apply_le p P _).1 (le_of_eq rfl) l hlP
-    · exact (valuationFun_apply_le_iff_forall_valuationFun_apply_le p Q _).1 (le_of_eq rfl) m hmQ
+  refine (valuationFun_apply_le_iff_forall_valuationFun_apply_le p (P * Q) _).2 fun n hnPQ => ?_
+  obtain ⟨l, hlP, m, hmQ, rfl⟩ := mem_add.1 <| P.support_mul Q hnPQ
+  rw [valuationFun_apply_monomial_mul_monomial k p l m]
+  exact mul_le_mul' ((valuationFun_apply_le_iff_forall_valuationFun_apply_le p P _).1 le_rfl l hlP)
+    ((valuationFun_apply_le_iff_forall_valuationFun_apply_le p Q _).1 le_rfl m hmQ)
 
 lemma valuationFun_apply_mul {k : Type*} [Field k]
     {I : SWICat} (p : σ(I.X)) (P Q : MvPolynomial I.E k) :
@@ -797,57 +829,49 @@ lemma valuationFun_apply_mul {k : Type*} [Field k]
       obtain ⟨R2, S2, hQRS, hQRp, hS2, hQSp⟩ :=
         (valuationFun_apply_eq_iff_exist_of_support_nonempty p hQ _).1 rfl
       have hS : valuationFun k p (S1 * S2) = valuationFun k p P * valuationFun k p Q :=
-        valuationFun_apply_mul_eq_of_forall_of_forall p hS1 hS2 hPSp hQSp
-      have hP' : 0 < valuationFun k p P := pos_of_ne_zero fun hPp =>
+        valuationFun_apply_mul_eq_of_forall_of_forall hS1 hS2 hPSp hQSp
+      have hP' : 0 < valuationFun k p P := zero_lt_iff.2 fun hPp =>
         P.support_nonempty_iff.1 hP <| (valuationFun_apply_eq_zero_iff p P).1 hPp
-      have hQ' : 0 < valuationFun k p Q := pos_of_ne_zero fun hQp =>
+      have hQ' : 0 < valuationFun k p Q := zero_lt_iff.2 fun hQp =>
         Q.support_nonempty_iff.1 hQ <| (valuationFun_apply_eq_zero_iff p Q).1 hQp
       nth_rw 1 [hPRS, hQRS, mul_add, add_mul, add_mul, ← add_assoc, ← hS]
-      refine valuationFun_apply_add_eq_apply_of_lt p <| lt_of_le_of_lt
+      refine valuationFun_apply_add_eq_apply_of_lt <| lt_of_le_of_lt
         (valuationFun_apply_add_le_max p (R1 * R2 + S1 * R2) (R1 * S2)) <| max_lt ?_ ?_
       · refine lt_of_le_of_lt (valuationFun_apply_add_le_max p (R1 * R2) (S1 * R2)) <| max_lt ?_ ?_
         · refine lt_of_le_of_lt (valuationFun_apply_mul_le_mul p R1 R2) <| hS ▸ ?_
           · by_cases hRp : 0 < valuationFun k p R1
             · exact mul_lt_mul_of_pos hPRp hQRp hRp hQ'
-            · exact eq_of_le_of_ge (zero_le _) (le_of_not_gt hRp) ▸
-                (zero_mul (valuationFun k p R2)).symm ▸ mul_pos hP' hQ'
+            · exact eq_of_le_of_ge zero_le' (le_of_not_gt hRp) ▸ zero_mul (valuationFun k p R2) ▸
+                mul_pos hP' hQ'
         · exact lt_of_le_of_lt (valuationFun_apply_mul_le_mul p S1 R2) <| hS ▸
             (valuationFun_apply_eq_of_forall_valuationFun_apply_eq hS1 hPSp).symm ▸
-            mul_lt_mul' (le_of_eq rfl) hQRp (zero_le _) hP'
+            mul_lt_mul' (le_of_eq rfl) hQRp zero_le' hP'
       · exact lt_of_le_of_lt (valuationFun_apply_mul_le_mul p R1 S2) <| hS ▸
           (valuationFun_apply_eq_of_forall_valuationFun_apply_eq hS2 hQSp).symm ▸
-          mul_lt_mul hPRp (le_of_eq rfl) hQ' (zero_le _)
+          mul_lt_mul hPRp (le_of_eq rfl) hQ' zero_le'
     · exact (iff_not_comm.2 support_nonempty).2 hQ ▸ valuationFun_apply_zero k p ▸
         (mul_zero P).symm ▸ (mul_zero (valuationFun k p P)).symm ▸ valuationFun_apply_zero k p
   · exact (iff_not_comm.2 support_nonempty).2 hP ▸ valuationFun_apply_zero k p ▸
-      (zero_mul Q).symm ▸ (zero_mul (valuationFun k p Q)).symm ▸ valuationFun_apply_zero k p
+      (zero_mul Q).symm ▸ zero_mul (valuationFun k p Q) ▸ valuationFun_apply_zero k p
+
+end SWICat
+
+lemma Multiplicative.ofAdd_neg_natCast_le_one (n : ℕ) :
+    Multiplicative.ofAdd (-(n : ℤ)) ≤ 1 := by
+  rw [← ofAdd_zero, Multiplicative.ofAdd_le]
+  omega
+
+namespace SWICat
 
 lemma valuationFun_apply_le_one {k : Type*} [Field k]
     {I : SWICat} (p : σ(I.X)) (P : MvPolynomial I.E k) :
     valuationFun k p P ≤ 1 := by
-  simp only [valuationFun, one_div, inv_pow]
-  by_cases hP : P.support.Nonempty
-  · simp only [hP, reduceDIte, max'_le_iff, mem_image, forall_exists_index, and_imp,
-      forall_apply_eq_imp_iff₂]
-    refine fun m hmP => prod_induction _ (fun r => r ≤ 1)
-      (fun r s hr hs => mul_le_one₀ hr (zero_le _) hs) (NNRat.coe_le_coe.1 rfl) (fun e hem => ?_)
-    · by_cases hep : p.z.2 ∈ I.g e
-      · exact if_pos hep ▸ NNRat.coe_le_coe.1 rfl
-      · exact if_neg hep ▸ (inv_le_one₀ (pow_pos rfl (m e))).2 (one_le_pow₀ one_le_two)
-  · simp only [hP, reduceDIte, zero_le]
-
-lemma exists_valuationFun_apply_eq_two_pow_of_ne_zero {k : Type*} [Field k]
-    {I : SWICat} (p : σ(I.X)) {P : MvPolynomial I.E k} (hP : P ≠ 0) :
-    ∃ n : ℤ, valuationFun k p P = 2 ^ n := by
-  obtain ⟨m, _ , hPpm⟩ := ((valuationFun_apply_eq_iff_of_support_nonempty p (support_nonempty.2 hP)
-    (valuationFun k p P)).1 rfl).2
-  refine hPpm ▸ prod_induction _ (fun r => ∃ n : ℤ, r = 2 ^ n) (fun r s ⟨m, hmr⟩ ⟨n, hns⟩ => ?_)
-    ⟨0, rfl⟩ (fun e hem => ?_)
-  · exact ⟨m + n, hmr ▸ hns ▸ (zpow_add₀ (NeZero.ne' 2).symm m n).symm⟩
-  · by_cases hep : p.z.2 ∈ I.g e
-    · exact if_pos hep ▸ ⟨0, rfl⟩
-    · exact if_neg hep ▸ ⟨- m e, one_div (2 : NNRat) ▸ inv_pow (2 : NNRat) (m e) ▸
-        zpow_neg (2 : NNRat) (m e) ▸ rfl⟩
+  refine (valuationFun_apply_le_iff_forall_prod_le p P 1).2 fun m _ => ?_
+  rw [← WithZero.coe_one, WithZero.coe_le_coe]
+  refine prod_le_one' fun e _ => ?_
+  split_ifs
+  · exact le_rfl
+  · exact Multiplicative.ofAdd_neg_natCast_le_one (m e)
 
 open Classical in
 lemma evalMapApplyPoly_ne_zero_iff_valuationFun_apply_evalMapApplyPoly_eq_one
@@ -861,37 +885,39 @@ lemma evalMapApplyPoly_ne_zero_iff_valuationFun_apply_evalMapApplyPoly_eq_one
     obtain ⟨hmP, hmp⟩ := hPpm
     have hPpm : m ∈ (evalMapApplyPoly p.z.1 P).support := by
       refine mem_coe.1 <| support_evalMapApplyPoly p.z.1 P ▸ ⟨hmP, fun e hem => ?_⟩
-      · by_contra hpe
-        exact hpe <| Set.inter_singleton_nonempty.mp <| (mem_closure_iff.1 <| p.mem_closure)
-          (I.g e) (I.forall_isOpen e) (hmp e hem)
+      by_contra hpe
+      exact hpe <| Set.inter_singleton_nonempty.mp <| (mem_closure_iff.1 <| p.mem_closure)
+        (I.g e) (I.forall_isOpen e) (hmp e hem)
     refine (valuationFun_apply_eq_iff_of_support_nonempty' p ⟨m, hPpm⟩ 1).2
       ⟨fun n _ => ?_, ⟨m, hPpm, ?_⟩⟩
     · exact valuationFun_apply_le_one p (monomial n 1)
-    · exact valuationFun_apply_monomial (k := k) 1 p m ▸ if_neg (one_ne_zero (α := k)) ▸
-        prod_eq_one fun e hem => if_pos (hmp e hem) ▸ rfl
+    · exact (valuationFun_apply_monomial_one k p m).trans
+        ((WithZero.coe_inj.2 (prod_eq_one fun e hem => if_pos (hmp e hem))).trans WithZero.coe_one)
   · obtain ⟨_, m, hPpm, hmp⟩ := (valuationFun_apply_eq_iff_of_ne_zero' p
       (evalMapApplyPoly p.z.1 P) one_ne_zero).1 hPp
     simp only [Set.mem_iUnion, Set.mem_iInter]
     refine ⟨m, support_evalMapApplyPoly_subset p.z.1 P hPpm, fun e hem => ?_⟩
-    · have : ∀ e ∈ m.support, (if p.z.2 ∈ I.g e then (1 : NNRat) else (1 / 2) ^ m e) = 1 := by
+    · have : ∀ e ∈ m.support, (if p.z.2 ∈ I.g e then (1 : Multiplicative ℤ)
+          else Multiplicative.ofAdd (-(m e : ℤ))) = 1 := by
         refine (prod_eq_one_iff_of_le_one' fun e hem => ?_).1 ?_
-        · by_cases hep : p.z.2 ∈ I.g e
-          · exact if_pos hep ▸ rfl
-          · exact if_neg hep ▸ pow_le_one₀ (one_div_nonneg.2 rfl) (half_le_self rfl)
-        · exact (if_neg (one_ne_zero (α := k)) ▸ valuationFun_apply_monomial 1 p m) ▸ hmp
+        · split_ifs
+          · exact le_rfl
+          · exact Multiplicative.ofAdd_neg_natCast_le_one (m e)
+        · exact WithZero.coe_inj.1 <|
+            ((valuationFun_apply_monomial_one k p m).symm.trans hmp).trans WithZero.coe_one.symm
       by_contra hep
-      · refine (ne_of_lt <| pow_lt_one₀ (zero_le (1 / 2 : NNRat)) one_half_lt_one
-          (Finsupp.mem_support_iff.mp hem)) ?_
-        · simpa only [hep] using this e hem
+      have h := this e hem
+      simp only [hep, reduceIte, ofAdd_neg, inv_eq_one, ofAdd_eq_one, Nat.cast_eq_zero] at h
+      exact Finsupp.mem_support_iff.1 hem h
 
-/-- For each `p : σ(I.X)`, the `NNRat`-valued multiplicative valuation on the polynomial ring
-`MvPolynomial I.E k` defined by `valuationFun k p`. -/
+/-- For each `p : σ(I.X)`, the `WithZero (Multiplicative ℤ)`-valued multiplicative valuation on
+the polynomial ring `MvPolynomial I.E k` defined by `valuationFun k p`. -/
 noncomputable def preV (k : Type*) [Field k] (I : SWICat) :
-    Π _ : σ(I.X), Valuation (MvPolynomial I.E k) NNRat :=
+    Π _ : σ(I.X), Valuation (MvPolynomial I.E k) (WithZero (Multiplicative ℤ)) :=
   fun p => {
     toFun := valuationFun k p
     map_zero' := valuationFun_apply_zero k p
-    map_one' := @C_1 k I.E _ ▸ valuationFun_apply_C (1 : k) p ▸ if_neg (one_ne_zero (α := k))
+    map_one' := @C_1 k I.E _ ▸ valuationFun_apply_C (1 : k) p ▸ if_neg one_ne_zero
     map_mul' P Q := valuationFun_apply_mul p P Q
     map_add_le_max' P Q := valuationFun_apply_add_le_max p P Q }
 
@@ -899,19 +925,19 @@ noncomputable def preV (k : Type*) [Field k] (I : SWICat) :
 `MvPolynomial I.E k`. This is the valuation family used to define the index on the spring
 constructed from the space with indeterminates `I`. -/
 noncomputable def v (k : Type*) [Field k] (I : SWICat) :
-    Π _ : σ(I.X), Valuation (FractionRing (MvPolynomial I.E k)) NNRat :=
-  fun p => (preV k I p).extendToLocalization (S := nonZeroDivisors (MvPolynomial I.E k))
+    Π _ : σ(I.X), Valuation (FractionRing (MvPolynomial I.E k)) (WithZero (Multiplicative ℤ)) :=
+  fun p => (preV k I p).extendToLocalization
     (fun P hP => Ideal.mem_primeCompl_iff.2 <|
       (not_iff_not.2 (valuationFun_apply_eq_zero_iff p P)).2 (mem_nonZeroDivisors_iff_ne_zero.1 hP))
     (FractionRing (MvPolynomial I.E k))
 
-lemma v_apply_ringHomToPiFractionRing_apply (k : Type*) [Field k]
+lemma v_apply_ringHomToPiFractionRing_apply {k : Type*} [Field k]
     {I : SWICat} (p : σ(I.X)) (a : I.X → MvPolynomial I.E k) :
     I.v k p (Pi.ringHomToPiFractionRing (fun _ => MvPolynomial I.E k) a p.z.1) =
       I.preV k p (a p.z.1) :=
   extendToLocalization_apply_map_apply _ _ (FractionRing (MvPolynomial I.E k)) (a p.z.1)
 
-lemma v_apply_ringHomToPiFractionRing_apply' (k : Type*) [Field k]
+lemma v_apply_ringHomToPiFractionRing_apply' {k : Type*} [Field k]
     {I : SWICat} (p : σ(I.X)) (a : I.X → MvPolynomial I.E k) :
     I.v k p (Pi.ringHomToPiFractionRing (fun _ => MvPolynomial I.E k) a p.z.2) =
       I.preV k p (a p.z.2) :=
@@ -921,24 +947,15 @@ lemma v_apply_ringHomToPiFractionRing_apply' (k : Type*) [Field k]
 indeterminates. -/
 lemma springLike'_mapRingHomToPiFractionRing_isIndex (k : Type*) [Field k] (I : SWICat) :
     (I.springLike' k).mapRingHomToPiFractionRing.isIndex (I.v k) where
-  forall_exists_of_ne_zero p a := by
-    refine Localization.induction_on (a p.z.1) fun (P, Q) hPQ => ?_
-    · simp only [v, preV, FractionRing.mk_eq_div, map_div₀, extendToLocalization_apply_map_apply,
-        coe_mk, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk]
-      obtain ⟨n, hPpn⟩ := exists_valuationFun_apply_eq_two_pow_of_ne_zero p fun hP : P = 0 =>
-        false_of_ne <| Localization.mk_zero Q ▸ hP ▸ hPQ
-      obtain ⟨m, hQpm⟩ := exists_valuationFun_apply_eq_two_pow_of_ne_zero p
-        (nonZeroDivisors.coe_ne_zero Q)
-      exact hPpn ▸ hQpm ▸ ⟨n - m, (zpow_sub₀ (NeZero.ne' 2).symm n m).symm⟩
   forall_le_of_ne p a ha _ := by
     obtain ⟨b, hb, hab⟩ := ha
-    refine hab ▸ v_apply_ringHomToPiFractionRing_apply k p b ▸ ?_
+    refine hab ▸ v_apply_ringHomToPiFractionRing_apply p b ▸ ?_
     · simpa only [preV] using valuationFun_apply_le_one p (b p.z.1)
   forall_iff_of_ne p a ha hap := by
     obtain ⟨b, hb, hab⟩ := ha
     obtain ⟨P, hPb⟩ := exists_mvPolynomial_of_le_range_of_subset_range_of_mem_closure
       (le_refl _) (Set.Subset.refl _) hb
-    exact hab ▸ v_apply_ringHomToPiFractionRing_apply k p b ▸
+    exact hab ▸ v_apply_ringHomToPiFractionRing_apply p b ▸
       ((not_iff_not.2 <| to_map_eq_zero_iff (x := b p.z.2)).trans
         (hPb ▸ evalMapApplyPoly_ne_zero_iff_valuationFun_apply_evalMapApplyPoly_eq_one p P)).symm
   forall_exists_le a ha := by
@@ -946,19 +963,16 @@ lemma springLike'_mapRingHomToPiFractionRing_isIndex (k : Type*) [Field k] (I : 
     obtain ⟨P, hPb⟩ := exists_mvPolynomial_of_le_range_of_subset_range_of_mem_closure
       (le_refl _) (Set.Subset.refl _) hb
     refine hab ▸ ⟨if hP : P.support.Nonempty then
-      (P.support.image fun m => ∏ e ∈ m.support, (1 / 2) ^ m e).min'
-        (P.support.image_nonempty.2 hP) else 1, ?_, fun p hbp => ?_⟩
-    · by_cases hP : P.support.Nonempty
-      · simp only [hP, reduceDIte]
-        refine (lt_min'_iff ..).2 fun r hPmr => ?_
-        · obtain ⟨m, hmP, hmr⟩ := mem_image.1 hPmr
-          exact hmr ▸ prod_pos fun e hem => pow_pos one_half_pos (m e)
-      · simp only [hP, reduceDIte, zero_lt_one]
+      ((P.support.image fun m => ∏ e ∈ m.support, Multiplicative.ofAdd (-(m e : ℤ))).min'
+        (P.support.image_nonempty.2 hP)) else 1, ?_, fun p hbp => ?_⟩
+    · split_ifs
+      · exact WithZero.zero_lt_coe _
+      · exact zero_lt_iff.2 one_ne_zero
     · have hbp : b p.z.1 ≠ 0 := fun h => by
         simp only [Pi.ringHomToPiFractionRing, Pi.ringHom_apply, RingHom.coe_comp, comp_apply,
           Pi.evalRingHom_apply, h, numeratorRingHom_apply, zero_oreDiv', ne_eq,
           not_true_eq_false] at hbp
-      refine v_apply_ringHomToPiFractionRing_apply k p b ▸ ?_
+      refine v_apply_ringHomToPiFractionRing_apply p b ▸ ?_
       · change _ ≤ valuationFun k p (b p.z.1)
         by_cases hP : P.support.Nonempty
         · simp only [hP, reduceDIte]
@@ -966,12 +980,14 @@ lemma springLike'_mapRingHomToPiFractionRing_isIndex (k : Type*) [Field k] (I : 
             (support_nonempty.2 hbp) _).1 rfl).2
           have : m ∈ P.support := support_evalMapApplyPoly_subset p.z.1 P
             (hPb ▸ h1 : m ∈ (MvPolynomial.eval (T k) _ p.z.1).support)
-          refine h2 ▸ ((P.support.image fun m => ∏ e ∈ m.support, (1 / 2) ^ m e).min'_le
-            (∏ e ∈ m.support, (1 / 2) ^ m e) (mem_image.2 ⟨m, this, rfl⟩)).trans
-              (prod_le_prod (fun e hem => zero_le _) (fun e hem => ?_))
-          · by_cases hep : p.z.2 ∈ I.g e
-            · exact if_pos hep ▸ pow_le_one₀ (zero_le _) (half_le_self rfl)
-            · exact if_neg hep ▸ le_refl ((1 / 2) ^ m e)
+          rw [← h2, WithZero.coe_le_coe]
+          refine ((P.support.image fun m => ∏ e ∈ m.support,
+            Multiplicative.ofAdd (-(m e : ℤ))).min'_le (∏ e ∈ m.support,
+              Multiplicative.ofAdd (-(m e : ℤ))) (mem_image.2 ⟨m, this, rfl⟩)).trans
+                (prod_le_prod' fun e hem => ?_)
+          · split_ifs
+            · exact Multiplicative.ofAdd_neg_natCast_le_one (m e)
+            · exact le_rfl
         · exfalso
           have := (support_nonempty.not_left.1 hP ▸ hPb) ▸ hbp
           simp only [map_zero, Pi.zero_apply, ne_eq, not_true_eq_false] at this
@@ -1058,9 +1074,10 @@ lemma Hom.mem_support_evalMapApplyPoly_iff_exists_eq {k : Type*} [Field k]
 
 open Classical in
 lemma Hom.prod_ite_eq_prod_ite {I J : SWICat} (ℋ : I.Hom J) (x : I.X) (m : J.E →₀ ℕ) :
-    (∏ e ∈ m.support, if ℋ.f x ∈ J.g e then (1 : NNRat) else (1 / 2) ^ m e) =
-    (∏ e ∈ (m.mapDomain ℋ.r).support,
-      if x ∈ I.g e then (1 : NNRat) else (1 / 2) ^ m.mapDomain ℋ.r e) := by
+    (∏ e ∈ m.support, if ℋ.f x ∈ J.g e then (1 : Multiplicative ℤ)
+      else Multiplicative.ofAdd (-(m e : ℤ))) =
+    (∏ e ∈ (m.mapDomain ℋ.r).support, if x ∈ I.g e then (1 : Multiplicative ℤ)
+      else Multiplicative.ofAdd (-(m.mapDomain ℋ.r e : ℤ))) := by
   rw [← (m.mapDomain ℋ.r).support.prod_attach, ← m.support.prod_attach,
     m.mapDomain_support_of_injOn ℋ.injective.injOn]
   refine Finset.prod_equiv ?_ (fun _ => ?_) (fun e hem => ?_)
@@ -1070,7 +1087,7 @@ lemma Hom.prod_ite_eq_prod_ite {I J : SWICat} (ℋ : I.Hom J) (x : I.X) (m : J.E
       exact SetLike.coe_eq_coe.1 <| ℋ.injective hde
     · obtain ⟨e, hem, hed⟩ := m.support.mem_image.1 d.2
       use ⟨e, hem⟩
-      simp only [hed, Subtype.coe_eta]
+      simp only [hed]
   · simp only [mem_attach]
   · have (d : J.E) : ℋ.r e.1 = ℋ.r d ↔ e.1 = d :=
       ⟨fun hed => ℋ.injective hed, fun hed => hed ▸ rfl⟩
@@ -1089,7 +1106,7 @@ lemma Hom.valuationFun_apply_evalMapApplyPoly_eq {k : Type*} [Field k]
   · have := (evalMapApplyPoly (ℋ.f p.z.1) P).support_nonempty.2
       ((ℋ.evalMapApplyPoly_eq_zero_iff_evalMapApplyPoly_eq_zero P p.z.1).not.2
         ((evalMapApplyPoly p.z.1 (P.rename ℋ.r)).support_nonempty.1 hP))
-    simp only [hP, this]
+    simp only [hP, this, reduceDIte, WithZero.coe_inj]
     apply le_antisymm
     · refine Finset.max'_le _ _ _ fun q hq => ?_
       obtain ⟨m, hmP, hmq⟩ := Finset.mem_image.1 hq
@@ -1122,7 +1139,7 @@ noncomputable def Hom.closureUnionRingHom (k : Type*) [Field k] {I J : SWICat} (
       simp only [map_repMvPoly_eval_eq, map_one]
     simp only [ℋ.eval_map_eq_of_eval_map_eq this, map_one]
   map_mul' a b := by
-    simp only [← (MvPolynomial.map (Pi.ringHom fun _ => C)).map_mul, ← map_mul]
+    simp only [← map_mul]
     apply ℋ.eval_map_eq_of_eval_map_eq
     simp only [map_repMvPoly_eval_eq, map_mul]
     have := (closure ((Pi.ringHom fun _ => C).range.carrier ∪ { T k e | e : J.E })).coe_mul
@@ -1131,7 +1148,7 @@ noncomputable def Hom.closureUnionRingHom (k : Type*) [Field k] {I J : SWICat} (
     apply ℋ.eval_map_eq_zero_of_eval_map_eq_zero
     simp only [map_repMvPoly_eval_eq, Subring.coe_zero]
   map_add' a b := by
-    simp only [← (MvPolynomial.map (Pi.ringHom fun _ => C)).map_add, ← map_add]
+    simp only [← map_add]
     apply ℋ.eval_map_eq_of_eval_map_eq
     simp only [map_repMvPoly_eval_eq, map_add]
     have := (closure ((Pi.ringHom fun _ => C).range.carrier ∪ { T k e | e : J.E })).coe_add

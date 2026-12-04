@@ -69,7 +69,7 @@ namespace SpringLike'.isIndex
 /-- Simpleness is preserved by one step of the inductive extension construction `M(·)`. If
 `hAv.indExtForV n` is simple, then `hAv.indExtForV (n + 1)` is also simple. -/
 def indExtForVSuccIsSimple {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} {hAv : hA.isIndex v}
     {n : ℕ} (h : (hAv.indExtForV n).isSimple) :
     (hAv.indExtForV (n + 1)).isSimple where
@@ -103,13 +103,13 @@ def indExtForVSuccIsSimple {X : Type*} [TopologicalSpace X] {i : X → Type*}
 /-- Every stage of the inductive extension construction `M(·)` is simple, provided that the
 original spring is simple. -/
 def indExtForVIsSimple {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (h : hA.isSimple)
     (hAv : hA.isIndex v) (n : ℕ) : (hAv.indExtForV n).isSimple :=
   n.recAuxOn h fun _ hn => hAv.indExtForVSuccIsSimple hn
 
 lemma indExtForVIsSimple_f {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (h : hA.isSimple)
     (hAv : hA.isIndex v) (n : ℕ) : (hAv.indExtForVIsSimple h n).F = h.F := by
   induction n with
@@ -117,7 +117,7 @@ lemma indExtForVIsSimple_f {X : Type*} [TopologicalSpace X] {i : X → Type*}
   | succ n hn => exact hn
 
 lemma indExtForVIsSimple_h {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (h : hA.isSimple)
     (hAv : hA.isIndex v) (n : ℕ) : (hAv.indExtForVIsSimple h n).h ≍ h.h := by
   induction n with
@@ -125,7 +125,7 @@ lemma indExtForVIsSimple_h {X : Type*} [TopologicalSpace X] {i : X → Type*}
   | succ n hn => exact hn
 
 lemma indExtForVIsSimple_h' {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (h : hA.isSimple)
     (hAv : hA.isIndex v) (x : X) (n : ℕ) :
     ((hAv.indExtForVIsSimple h n).h x).toFun =
@@ -137,7 +137,7 @@ lemma indExtForVIsSimple_h' {X : Type*} [TopologicalSpace X] {i : X → Type*}
 /-- This corresponds to the first statement of Hochster's Theorem 4. If the original indexed spring
 is simple, then its extension `M(A, v)` is also simple. -/
 def iSupExtForVIsSimple {X : Type*} [TopologicalSpace X] {i : X → Type*}
-    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) NNRat}
+    [(x : X) → Field (i x)] {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
     {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (h : hA.isSimple)
     (hAv : hA.isIndex v) : hAv.iSupExtForV.isSimple where
   F := h.F
@@ -408,8 +408,8 @@ lemma springLike_spring_isAffine_of_isSimple_of_forall_imp
 simple, then Hochster's extension `M(A, v)` is affine. -/
 lemma isIndex.iSupExtForV_springLike_spring_isAffine_of_isSimple
     {X : Type*} [TopologicalSpace X] {i : X → Type*} [(x : X) → Field (i x)]
-    {v : Π p : σ(X), Valuation (i p.z.1) NNRat} {A : Subring (Π x : X, i x)}
-    {hA : SpringLike' A} (h : hA.isSimple) (hAv : hA.isIndex v) :
+    {v : Π p : σ(X), Valuation (i p.z.1) (WithZero (Multiplicative ℤ))}
+    {A : Subring (Π x : X, i x)} {hA : SpringLike' A} (h : hA.isSimple) (hAv : hA.isIndex v) :
     hAv.iSupExtForV.springLike.spring.isAffine :=
   hAv.iSupExtForV.springLike_spring_isAffine_of_isSimple_of_forall_imp
     (hAv.iSupExtForVIsSimple h) (fun _ _ => hAv.mem_radical_span_singleton_of_forall_imp)
