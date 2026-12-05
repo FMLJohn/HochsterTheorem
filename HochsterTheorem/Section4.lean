@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Anonymous Author. All rights reserved.
+Copyright (c) 2026 Fangming Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Author: Anonymous Author
+Author: Fangming Li
 -/
 import Mathlib.RingTheory.Valuation.Discrete.Basic
 import HochsterTheorem.Section3
@@ -48,8 +48,7 @@ morphisms.
   `M(B, w)` remains compatible with the indices `v` and `w`.
 -/
 
-open CommRing ConstructibleTop Multiplicative Polynomial SpringLike' Subring TopologicalSpace
-  Topology Valuation
+open ConstructibleTop Multiplicative Polynomial Subring TopologicalSpace Topology Valuation
 open scoped WithZero
 
 section ContentBeforeThm3

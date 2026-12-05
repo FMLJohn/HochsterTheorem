@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2025 Anonymous Author. All rights reserved.
+Copyright (c) 2025 Fangming Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Author: Anonymous Author
+Author: Fangming Li
 -/
 import Mathlib.RingTheory.FreeCommRing
 import HochsterTheorem.Section4
@@ -27,7 +27,7 @@ formalises Hochster's Theorem 4 as separate statements.
   affine.
 -/
 
-open Field Finset FreeCommRing Function IsFractionRing RingHom Submodule Subring
+open Finset FreeCommRing IsFractionRing Submodule Subring
 open scoped WithZero
 
 /-- A strengthened version of Hochster's notion of a simple spring. Since `SpringLike'` does not

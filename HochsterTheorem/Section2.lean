@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2025 Anonymous Author. All rights reserved.
+Copyright (c) 2025 Fangming Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Author: Anonymous Author
+Author: Fangming Li
 -/
 import Mathlib.Topology.Constructible
 import Mathlib.Topology.Spectral.Basic
