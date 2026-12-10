@@ -1,0 +1,73 @@
+{
+  "lean_toolchain": "leanprover/lean4:v4.28.0",
+  "metric": "raw Lean heartbeats for synchronous command processing (parsing, elaboration, checking and linting)",
+  "files": [
+    {
+      "file": "./HochsterTheorem/Section2.lean",
+      "success": true,
+      "default_target": true,
+      "largest_profiled_node_hb": 4754800,
+      "largest_profiled_node_name": "line 292 (Lean.Parser.Command.declaration)",
+      "total_hb": 23371040
+    },
+    {
+      "file": "./HochsterTheorem/Section3.lean",
+      "success": true,
+      "default_target": true,
+      "largest_profiled_node_hb": 27138384,
+      "largest_profiled_node_name": "line 451 (Lean.Parser.Command.declaration)",
+      "total_hb": 118680858
+    },
+    {
+      "file": "./HochsterTheorem/Section4.lean",
+      "success": true,
+      "default_target": true,
+      "largest_profiled_node_hb": 76550299,
+      "largest_profiled_node_name": "line 1855 (Lean.Parser.Command.in)",
+      "total_hb": 511885157
+    },
+    {
+      "file": "./HochsterTheorem/Section5.lean",
+      "success": true,
+      "default_target": true,
+      "largest_profiled_node_hb": 31306883,
+      "largest_profiled_node_name": "line 279 (lemma)",
+      "total_hb": 89728820
+    },
+    {
+      "file": "./HochsterTheorem/Section6.lean",
+      "success": true,
+      "default_target": true,
+      "largest_profiled_node_hb": 82969959,
+      "largest_profiled_node_name": "line 1160 (lemma)",
+      "total_hb": 375269035
+    },
+    {
+      "file": "./HochsterTheorem/Section7.lean",
+      "success": true,
+      "default_target": true,
+      "largest_profiled_node_hb": 10215898,
+      "largest_profiled_node_name": "line 152 (Lean.Parser.Command.declaration)",
+      "total_hb": 37057228
+    },
+    {
+      "file": "./HochsterTheorem.lean",
+      "success": true,
+      "default_target": true,
+      "largest_profiled_node_hb": 12254,
+      "largest_profiled_node_name": "line 7 (Lean.Parser.Command.eoi)",
+      "total_hb": 12254
+    }
+  ],
+  "summary": {
+    "files_benchmarked": 7,
+    "files_failed": 0,
+    "total_hb": 1156004392,
+    "default_target_total_hb": 1156004392,
+    "largest_profiled_node": {
+      "file": "./HochsterTheorem/Section6.lean",
+      "hb": 82969959,
+      "name": "line 1160 (lemma)"
+    }
+  }
+}
