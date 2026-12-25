@@ -93,7 +93,7 @@ namespace SpectralSpace
 /-- The underlying ring of the `M`-extension of the spring constructed from
 `SpectralSpace.firstSWI X`. -/
 def firstHochsterRing (X k : Type*) [TopologicalSpace X] [SpectralSpace X] [Field k] :=
-  (springLike'_mapRingHomToPiFractionRing_isIndex k (firstSWI X)).iSupExtForV.springLike.spring.A
+  ((firstSWI X).springLike'_mapRingHomToPiFractionRing_isIndex k).iSupExtForV.springLike.spring.A
 
 noncomputable instance (X k : Type*) [TopologicalSpace X] [SpectralSpace X] [Field k] :
     CommRing (firstHochsterRing X k) := by
@@ -104,7 +104,7 @@ noncomputable instance (X k : Type*) [TopologicalSpace X] [SpectralSpace X] [Fie
 `SpectralSpace.secondSWI X Y`. -/
 def secondHochsterRing (X Y k : Type*) [TopologicalSpace X] [TopologicalSpace Y]
     [SpectralSpace X] [SpectralSpace Y] [Field k] :=
-  (springLike'_mapRingHomToPiFractionRing_isIndex k (secondSWI X Y)).iSupExtForV.springLike.spring.A
+  ((secondSWI X Y).springLike'_mapRingHomToPiFractionRing_isIndex k).iSupExtForV.springLike.spring.A
 
 noncomputable instance (X Y k : Type*) [TopologicalSpace X] [TopologicalSpace Y]
     [SpectralSpace X] [SpectralSpace Y] [Field k] :

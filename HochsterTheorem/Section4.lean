@@ -402,7 +402,7 @@ end Pi
 namespace SpringLike'
 
 lemma support_is_patch_of_mem_closure_insert_div {X : Type*} [TopologicalSpace X]
-    {i : X → Type*}[(x : X) → Field (i x)] {A : Subring (Π x : X, i x)} (hA : SpringLike' A)
+    {i : X → Type*} [(x : X) → Field (i x)] {A : Subring (Π x : X, i x)} (hA : SpringLike' A)
     {a b r : Π x : X, i x} (ha : a ∈ A) (hb : b ∈ A) (hab : ∀ x : X, b x = 0 → a x = 0)
     (hr : r ∈ closure (A.carrier.insert (a / b))) :
     IsClosed (X := ConstructibleTop X) { x : X | r x ≠ 0 } := by
